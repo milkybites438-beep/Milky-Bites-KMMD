@@ -35,13 +35,19 @@ const videos = [
 
 const money = (amount) => `GH₵${Number(amount).toFixed(2)}`;
 
+
 function Logo() {
   return (
-    <a className="logo-button" href="#home" aria-label="Milky Bites home">
-      <img src="/milky-bites-logo.png" alt="MILKY BITES — Kenkey Milkshake and Milky Doughnuts" />
-    </a>
+    <div className="brand-logo">
+      <img
+        src="/milky-bites-logo.png"
+        alt="MILKY BITES Logo"
+      />
+      <span>MILKY BITES</span>
+    </div>
   );
 }
+
 
 function App() {
   const [page, setPage] = useState("home");
