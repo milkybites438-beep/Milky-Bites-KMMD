@@ -1,561 +1,422 @@
-
-import React, { useMemo, useState, useEffect } from "react";
-import { createClient } from "@supabase/supabase-js";
+import React, { useMemo, useState } from "react";
 import {
-  Menu, X, ShoppingBag, ShoppingCart, Plus, Minus, Trash2,
-  LayoutDashboard, Package, ClipboardList, Home, MessageCircle,
-  ChevronRight, TrendingUp, Clock, Search, LogOut, Milk,
-  CheckCircle, MapPin, User, Phone, Lock, RefreshCw
+  Menu, X, ShoppingBag, ShoppingCart, Play, Plus, Minus,
+  Trash2, LayoutDashboard, Package, ClipboardList, Home,
+  MessageCircle, ChevronRight, TrendingUp, Clock, Search, LogOut
 } from "lucide-react";
 import "./App.css";
 
 const WHATSAPP_NUMBER = "233593512502";
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-const supabase = SUPABASE_URL && SUPABASE_ANON_KEY
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const milkshakeFlavours = ["Plain Kenkey", "Strawberry", "Vanilla", "Banana", "Chocolate"];
+const donutFlavours = ["Plain", "Chocolate", "Strawberry"];
 
-const milkshakeFlavours = [
-  "Plain Kenkey", "Strawberry", "Vanilla", "Banana", "Chocolate"
+const donutPrices = {
+  1: 15,
+  2: 25,
+  3: 40,
+  4: 55,
+  5: 70
+};
+
+const videos = [
+  "https://player.cloudinary.com/embed/?cloud_name=oz4t0ixr&public_id=e1ecb316-2abb-4f49-82c6-b8a7255e3058",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=00763ec0-bc88-4f2e-acf8-0d627523a05c",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=00ef4771-92a0-47a8-bf22-9dd24516d63f",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=1991bdd4-596f-4aa6-9102-ec7a4c610bb0",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=3d05762c-d3bd-40bd-b7b6-58e3a1c7b4a1",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=f82580f6-d862-4093-b3ad-bdd15401f7a0",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=c5f9dd32-97fa-4e6c-a94a-c92a193b51e7",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=0c96df70-86e2-4cb9-b26b-b335cd1c54ec",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=1b8b0e6b-ddcf-4362-818b-241c66d5dd1c",
+  "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=20ad4ef6-e7ec-4b7f-a23a-39f0dd6bdc29"
 ];
 
-const donutFlavours = ["Plain", "Chocolate", "Strawberry", "Banana"];
-const donutPrices = { 1: 15, 2: 25, 3: 40, 4: 55, 5: 70 };
-
-const ghanaRegions = [
-  "Ahafo", "Ashanti", "Bono", "Bono East", "Central", "Eastern",
-  "Greater Accra", "North East", "Northern", "Oti", "Savannah",
-  "Upper East", "Upper West", "Volta", "Western", "Western North"
-];
-
-const money = (amount) =>
-  `GH₵${Number(amount || 0).toFixed(2).replace(/\.00$/, "")}`;
-
-const heroImage =
-  "https://res.cloudinary.com/oz4t0ixr/image/upload/f_auto,q_auto/7df3c6a6-9914-479a-8d5b-bc4885303c10";
+const money = (amount) => GH₵${Number(amount).toFixed(2)};
 
 function Logo() {
   return (
-    <a className="brand-logo" href="#home" aria-label="Milky Bites home">
-      <img src="/milky-bites-logo.png" alt="MILKY BITES logo" />
+    <div className="brand-logo">
+      <img
+        src="/milky-bites-logo.png"
+        alt="MILKY BITES Logo"
+      />
       <span>MILKY BITES</span>
-    </a>
-  );
-}
-
-function whatsappLink(message) {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-}
-
-function ProductCard({ title, description, type, onAdd }) {
-  const isMilkshake = type === "milkshake";
-  const flavours = isMilkshake ? milkshakeFlavours : donutFlavours;
-  const [quantities, setQuantities] = useState(
-    Object.fromEntries(flavours.map((flavour) => [flavour, 0]))
-  );
-  const [extraMilk, setExtraMilk] = useState(false);
-  const [packageSize, setPackageSize] = useState(1);
-  const [packages, setPackages] = useState(
-    Object.fromEntries(flavours.map((flavour) => [flavour, 0]))
-  );
-
-  const selectedTotal = isMilkshake
-    ? flavours.reduce((sum, flavour) => {
-        const qty = Number(quantities[flavour] || 0);
-        return sum + qty * (15 + (extraMilk ? 5 : 0));
-      }, 0)
-    : flavours.reduce((sum, flavour) => {
-        return sum + Number(packages[flavour] || 0) * donutPrices[packageSize];
-      }, 0);
-
-  const changeValue = (setter, values, flavour, value) => {
-    setter({ ...values, [flavour]: Math.max(0, Number(value) || 0) });
-  };
-
-  const addSelected = () => {
-    const items = isMilkshake
-      ? flavours.filter((flavour) => quantities[flavour] > 0).map((flavour) => ({
-          id: `milkshake-${flavour}-${extraMilk ? "extra" : "regular"}`,
-          name: `${flavour} Kenkey Milkshake`,
-          flavour,
-          type: "Milkshake",
-          quantity: Number(quantities[flavour]),
-          unitPrice: 15 + (extraMilk ? 5 : 0),
-          extraMilk,
-          total: Number(quantities[flavour]) * (15 + (extraMilk ? 5 : 0))
-        }))
-      : flavours.filter((flavour) => packages[flavour] > 0).map((flavour) => ({
-          id: `donut-${flavour}-${packageSize}`,
-          name: `${flavour} Milky Doughnuts`,
-          flavour,
-          type: "Doughnuts",
-          packageSize: Number(packageSize),
-          quantity: Number(packages[flavour]),
-          unitPrice: donutPrices[packageSize],
-          total: Number(packages[flavour]) * donutPrices[packageSize]
-        }));
-
-    if (!items.length) {
-      alert(isMilkshake
-        ? "Please select a quantity for at least one milkshake flavour."
-        : "Please select at least one doughnut package.");
-      return;
-    }
-
-    onAdd(items);
-    setQuantities(Object.fromEntries(flavours.map((flavour) => [flavour, 0])));
-    setPackages(Object.fromEntries(flavours.map((flavour) => [flavour, 0])));
-    setExtraMilk(false);
-  };
-
-  return (
-    <article className="order-card">
-      <div className={`order-card-image ${isMilkshake ? "milkshake-art" : "donut-art"}`}>
-        <span>{isMilkshake ? "🥤" : "🍩"}</span>
-      </div>
-      <div className="order-card-content">
-        <span className="product-tag-inline">
-          {isMilkshake ? "FRESHLY PREPARED" : "SOFT & DELICIOUS"}
-        </span>
-        <h3>{title}</h3>
-        <p>{description}</p>
-
-        {isMilkshake ? (
-          <>
-            <div className="flavour-picker">
-              {flavours.map((flavour) => (
-                <div className="flavour-line" key={flavour}>
-                  <label>{flavour}</label>
-                  <div className="quantity-control">
-                    <button type="button" onClick={() =>
-                      changeValue(setQuantities, quantities, flavour, quantities[flavour] - 1)
-                    }><Minus size={14} /></button>
-                    <span>{quantities[flavour]}</span>
-                    <button type="button" onClick={() =>
-                      changeValue(setQuantities, quantities, flavour, quantities[flavour] + 1)
-                    }><Plus size={14} /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <label className="extra-option">
-              <input
-                type="checkbox"
-                checked={extraMilk}
-                onChange={(event) => setExtraMilk(event.target.checked)}
-              />
-              <span>Extra milk <strong>+GH₵5 per drink</strong></span>
-            </label>
-            <p className="price-hint">GH₵15 each · Extra milk GH₵5 per drink</p>
-          </>
-        ) : (
-          <>
-            <label className="field-label">Choose package size for each flavour</label>
-            <select value={packageSize} onChange={(event) => setPackageSize(Number(event.target.value))}>
-              {Object.entries(donutPrices).map(([size, price]) => (
-                <option key={size} value={size}>
-                  {size} doughnut{size === "1" ? "" : "s"} — {money(price)}
-                </option>
-              ))}
-            </select>
-            <div className="flavour-picker">
-              {flavours.map((flavour) => (
-                <div className="flavour-line" key={flavour}>
-                  <label>{flavour} packages</label>
-                  <div className="quantity-control">
-                    <button type="button" onClick={() =>
-                      changeValue(setPackages, packages, flavour, packages[flavour] - 1)
-                    }><Minus size={14} /></button>
-                    <span>{packages[flavour]}</span>
-                    <button type="button" onClick={() =>
-                      changeValue(setPackages, packages, flavour, packages[flavour] + 1)
-                    }><Plus size={14} /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="price-hint">Choose a package size, then enter the number of packages for each flavour.</p>
-          </>
-        )}
-
-        <div className="order-card-bottom">
-          <strong>{money(selectedTotal)}</strong>
-          <button className="add-button" type="button" onClick={addSelected}>
-            <Plus size={15} /> Add selected
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function CheckoutForm({ cart, total, onClose, onOrderPlaced }) {
-  const [customer, setCustomer] = useState({
-    fullName: "", phone: "", region: "", town: "", address: ""
-  });
-  const [sending, setSending] = useState(false);
-
-  const update = (field, value) =>
-    setCustomer((current) => ({ ...current, [field]: value }));
-
-  const submitOrder = async (event) => {
-    event.preventDefault();
-    if (!cart.length) return alert("Your cart is empty.");
-    if (!customer.fullName.trim() || !customer.phone.trim() ||
-        !customer.region || !customer.town.trim() || !customer.address.trim()) {
-      return alert("Please complete all delivery details.");
-    }
-
-    setSending(true);
-    const orderNumber = `MB-${Date.now().toString().slice(-8)}`;
-    const order = {
-      order_number: orderNumber,
-      customer_name: customer.fullName.trim(),
-      phone: customer.phone.trim(),
-      region: customer.region,
-      town: customer.town.trim(),
-      delivery_address: customer.address.trim(),
-      items: cart,
-      total,
-      status: "pending"
-    };
-
-    try {
-      if (!supabase) {
-        alert("The Supabase database is not connected yet. Please complete the Supabase setup before accepting online orders.");
-        setSending(false);
-        return;
-      }
-
-      const { error } = await supabase.from("orders").insert(order);
-      if (error) throw error;
-
-      const itemLines = cart.map((item) => {
-        const detail = item.type === "Doughnuts"
-          ? `${item.quantity} package(s) × ${item.packageSize} doughnut package(s)`
-          : `${item.quantity} drink(s)${item.extraMilk ? " with extra milk" : ""}`;
-        return `• ${item.name} — ${detail}: ${money(item.total)}`;
-      }).join("\n");
-
-      const message =
-`*NEW MILKY BITES ORDER*
-Order: ${orderNumber}
-
-*CUSTOMER DETAILS*
-Name: ${customer.fullName}
-Phone: ${customer.phone}
-Region: ${customer.region}
-Town/City: ${customer.town}
-Delivery location: ${customer.address}
-
-*ORDER*
-${itemLines}
-
-*TOTAL: ${money(total)}*
-
-Thank you for ordering from MILKY BITES!`;
-
-      onOrderPlaced();
-      window.open(whatsappLink(message), "_blank");
-      onClose();
-      alert(`Your order ${orderNumber} has been saved. WhatsApp will open so you can send the order to MILKY BITES.`);
-    } catch (error) {
-      console.error(error);
-      alert(`We could not save your order: ${error.message || "Please try again."}`);
-    } finally {
-      setSending(false);
-    }
-  };
-
-  return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <form className="checkout-modal" onSubmit={submitOrder}>
-        <div className="modal-heading">
-          <div>
-            <span className="eyebrow">ALMOST THERE</span>
-            <h2>Delivery details</h2>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose}><X /></button>
-        </div>
-        <p className="checkout-intro">Enter your details so we can process your MILKY BITES order.</p>
-
-        <label className="field-label">Full name</label>
-        <input required value={customer.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="Your full name" />
-
-        <label className="field-label">Phone number</label>
-        <input required type="tel" value={customer.phone} onChange={(e) => update("phone", e.target.value)} placeholder="e.g. 024 000 0000" />
-
-        <label className="field-label">Region</label>
-        <select required value={customer.region} onChange={(e) => update("region", e.target.value)}>
-          <option value="">Select your region</option>
-          {ghanaRegions.map((region) => <option key={region}>{region}</option>)}
-        </select>
-
-        <label className="field-label">Town / City</label>
-        <input required value={customer.town} onChange={(e) => update("town", e.target.value)} placeholder="Enter your town or city" />
-
-        <label className="field-label">Detailed delivery location</label>
-        <textarea required rows="3" value={customer.address} onChange={(e) => update("address", e.target.value)} placeholder="House number, street, landmark or directions" />
-
-        <div className="checkout-summary">
-          <span>Order total</span>
-          <strong>{money(total)}</strong>
-        </div>
-        <button className="primary-button checkout-submit" disabled={sending}>
-          {sending ? "Submitting order..." : "Place order & continue to WhatsApp"}
-          <ChevronRight size={17} />
-        </button>
-        <p className="secure-note">Your order is saved to the MILKY BITES dashboard before WhatsApp opens.</p>
-      </form>
     </div>
   );
 }
 
-function CartSection({ cart, setCart, onCheckout }) {
-  const total = cart.reduce((sum, item) => sum + item.total, 0);
+function App() {
+  const [page, setPage] = useState("home");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useState("");
+  const [milkshakeFlavour, setMilkshakeFlavour] = useState("Plain Kenkey");
+  const [donutFlavour, setDonutFlavour] = useState("Plain");
+  const [donutQuantity, setDonutQuantity] = useState(1);
+  const [milkshakeExtraMilk, setMilkshakeExtraMilk] = useState(false);
+  const [donutExtraMilk, setDonutExtraMilk] = useState(false);
+  const [cart, setCart] = useState([]);
+  const [adminTab, setAdminTab] = useState("overview");
+  const [orders, setOrders] = useState([
+    { id: "MB1001", customer: "Sample customer", items: "2 Strawberry Kenkey Milkshakes", total: 30, status: "Pending" },
+    { id: "MB1002", customer: "Sample customer", items: "3 Chocolate Doughnuts", total: 40, status: "Preparing" }
+  ]);
 
-  const removeItem = (id) => setCart((items) => items.filter((item) => item.id !== id));
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  return (
-    <section className="cart-section section-pad" id="cart">
-      <div className="section-heading compact-heading">
-        <span className="eyebrow">YOUR SELECTION</span>
-        <h2>Your <em>shopping cart</em></h2>
-        <p>Review your items before completing your order.</p>
-      </div>
-      {!cart.length ? (
-        <div className="empty-cart">
-          <ShoppingBag size={38} />
-          <strong>Your cart is empty</strong>
-          <p>Add your favourite milkshakes and doughnuts to get started.</p>
-          <a className="primary-button" href="#order">Explore the menu</a>
-        </div>
-      ) : (
-        <div className="cart-panel">
-          {cart.map((item) => (
-            <div className="cart-row" key={item.id}>
-              <div>
-                <strong>{item.name}</strong>
-                <small>
-                  {item.type === "Doughnuts"
-                    ? `${item.quantity} package(s) · ${item.packageSize} doughnuts per package`
-                    : `${item.quantity} drink(s)${item.extraMilk ? " · Extra milk" : ""}`}
-                </small>
-                <small>{money(item.total)}</small>
-              </div>
-              <button className="remove-button" type="button" onClick={() => removeItem(item.id)} aria-label="Remove item">
-                <Trash2 size={16} />
-              </button>
-            </div>
-          ))}
-          <div className="cart-total"><span>Total</span><strong>{money(total)}</strong></div>
-          <button className="primary-button checkout-button" onClick={onCheckout}>
-            Continue to checkout <ChevronRight size={17} />
-          </button>
-        </div>
-      )}
-    </section>
-  );
-}
+  const menuItems = useMemo(() => [
+    { name: "Kenkey Milkshake", category: "Milkshakes", description: "Creamy kenkey milkshake in your favourite flavour.", price: 15 },
+    { name: "Milky Doughnuts", category: "Doughnuts", description: "Soft, sweet milky doughnuts in three delicious flavours.", price: 15 }
+  ].filter((item) => {
+    const categoryMatch = category === "All" || item.category === category;
+    const searchMatch = item.name.toLowerCase().includes(search.toLowerCase());
+    return categoryMatch && searchMatch;
+  }), [category, search]);
 
-function AdminLogin({ onLogin }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const signIn = async (event) => {
-    event.preventDefault();
-    if (!supabase) return alert("Supabase is not configured yet.");
-    setLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (error) return alert(error.message);
-    onLogin(data.session);
+  const addToCart = (item) => {
+    setCart((current) => [...current, { ...item, id: ${Date.now()}-${Math.random()}, quantity: 1 }]);
   };
 
-  return (
-    <div className="admin-login-page">
-      <form className="admin-login-card" onSubmit={signIn}>
-        <Logo />
-        <span className="eyebrow">MANAGEMENT PORTAL</span>
-        <h1>Admin sign in</h1>
-        <p>Sign in with your authorised dashboard account.</p>
-        <label className="field-label">Email address</label>
-        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Admin email" />
-        <label className="field-label">Password</label>
-        <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
-        <button className="primary-button checkout-submit" disabled={loading}>
-          <Lock size={16} /> {loading ? "Signing in..." : "Sign in"}
-        </button>
-        <a href="#home" className="back-link">Back to website</a>
-      </form>
-    </div>
-  );
-}
-
-function AdminDashboard({ session, onLogout }) {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("Overview");
-  const [errorMessage, setErrorMessage] = useState("");
-
-  const loadOrders = async () => {
-    if (!supabase) return;
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) setErrorMessage(error.message);
-    else {
-      setOrders(data || []);
-      setErrorMessage("");
-    }
-    setLoading(false);
+  const addMilkshake = () => {
+    const extra = milkshakeExtraMilk ? 5 : 0;
+    addToCart({
+      name: ${milkshakeFlavour} Kenkey Milkshake${milkshakeExtraMilk ? " + Extra Milk" : ""},
+      price: 15 + extra,
+      quantity: 1,
+      details: "Milkshake"
+    });
+    setMilkshakeExtraMilk(false);
   };
 
-  useEffect(() => {
-    loadOrders();
-  }, []);
+  const addDonuts = () => {
+    const basePrice = donutPrices[donutQuantity];
+    const extra = donutExtraMilk ? 5 : 0;
+    addToCart({
+      name: ${donutQuantity} ${donutFlavour} Milky Doughnut${donutQuantity > 1 ? "s" : ""}${donutExtraMilk ? " + Extra Milk" : ""},
+      price: basePrice + extra,
+      quantity: 1,
+      details: "Doughnuts"
+    });
+    setDonutExtraMilk(false);
+  };
 
-  const updateStatus = async (id, status) => {
-    const { error } = await supabase.from("orders").update({ status }).eq("id", id);
-    if (error) return alert(error.message);
+  const removeFromCart = (id) => {
+    setCart((current) => current.filter((item) => item.id !== id));
+  };
+
+  const orderOnWhatsApp = (items = cart) => {
+    if (!items.length) return;
+    const orderLines = items.map((item) =>
+      • ${item.name} — ${money(item.price)}
+    ).join("\n");
+    const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const message = Hello MILKY BITES! I would like to place an order:\n\n${orderLines}\n\nTotal: ${money(total)}\n\nPlease let me know how to proceed.;
+    window.open(
+      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
+
+  const updateOrder = (id, status) => {
     setOrders((current) => current.map((order) =>
       order.id === id ? { ...order, status } : order
     ));
   };
 
-  const totalSales = orders
-    .filter((order) => order.status !== "cancelled")
-    .reduce((sum, order) => sum + Number(order.total || 0), 0);
+  const goTo = (id) => {
+    setPage("home");
+    setMobileMenu(false);
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 80);
+  };
 
-  const navItems = [
-    { label: "Overview", icon: LayoutDashboard },
-    { label: "Orders", icon: ClipboardList },
-    { label: "Menu & prices", icon: Package }
-  ];
+  if (page === "admin") {
+    return (
+      <div className="admin-layout">
+        <aside className="admin-sidebar">
+          <Logo />
+          <p className="admin-label">ADMIN PANEL</p>
+          <button className={adminTab === "overview" ? "admin-nav active" : "admin-nav"} onClick={() => setAdminTab("overview")}><LayoutDashboard size={18} /> Overview</button>
+          <button className={adminTab === "products" ? "admin-nav active" : "admin-nav"} onClick={() => setAdminTab("products")}><Package size={18} /> Menu & prices</button>
+          <button className={adminTab === "orders" ? "admin-nav active" : "admin-nav"} onClick={() => setAdminTab("orders")}><ClipboardList size={18} /> Orders</button>
+          <button className="admin-nav back-home" onClick={() => setPage("home")}><Home size={18} /> View website</button>
+        </aside>
 
-  return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <Logo />
-        <p className="admin-label">MANAGEMENT</p>
-        {navItems.map(({ label, icon: Icon }) => (
-          <button key={label} className={`admin-nav ${tab === label ? "active" : ""}`} onClick={() => setTab(label)}>
-            <Icon size={17} /> {label}
-          </button>
-        ))}
-        <button className="admin-nav back-home" onClick={() => window.location.hash = "home"}>
-          <Home size={17} /> View website
-        </button>
-        <button className="admin-nav" onClick={onLogout}>
-          <LogOut size={17} /> Sign out
-        </button>
-      </aside>
+        <main className="admin-main">
+          <header className="admin-topbar">
+            <div>
+              <span className="eyebrow">MILKY BITES MANAGEMENT</span>
+              <h1>{adminTab === "overview" ? "Dashboard overview" : adminTab === "products" ? "Menu and prices" : "Customer orders"}</h1>
+            </div>
+            <button className="outline-button" onClick={() => setPage("home")}><LogOut size={16} /> Exit dashboard</button>
+          </header>
 
-      <main className="admin-main">
-        <div className="admin-topbar">
-          <div>
-            <span className="eyebrow">MILKY BITES MANAGEMENT</span>
-            <h1>{tab}</h1>
-          </div>
-          <button className="outline-button" onClick={loadOrders}>
-            <RefreshCw size={15} /> Refresh orders
-          </button>
-        </div>
-
-        {errorMessage && <div className="error-message">{errorMessage}</div>}
-
-        {tab === "Overview" && (
-          <>
+          {adminTab === "overview" && <>
             <div className="stats-grid">
-              <div className="stat-card"><span>Total orders</span><strong>{orders.length}</strong><ClipboardList /></div>
-              <div className="stat-card"><span>Pending orders</span><strong>{orders.filter(o => o.status === "pending").length}</strong><Clock /></div>
-              <div className="stat-card"><span>Completed orders</span><strong>{orders.filter(o => o.status === "completed").length}</strong><CheckCircle /></div>
-              <div className="stat-card"><span>Order value</span><strong>{money(totalSales)}</strong><TrendingUp /></div>
+              <div className="stat-card"><span>Menu categories</span><strong>2</strong><Package /></div>
+              <div className="stat-card"><span>Flavours</span><strong>8</strong><ShoppingBag /></div>
+              <div className="stat-card"><span>Sample orders</span><strong>{orders.length}</strong><ClipboardList /></div>
+              <div className="stat-card"><span>Pending orders</span><strong>{orders.filter((o) => o.status === "Pending").length}</strong><Clock /></div>
             </div>
-            <div className="admin-panel">
-              <div className="panel-heading">
-                <div><span className="eyebrow">LATEST ACTIVITY</span><h2>Recent orders</h2></div>
-                <button className="text-button" onClick={() => setTab("Orders")}>View all <ChevronRight size={15} /></button>
-              </div>
-              <OrdersTable orders={orders.slice(0, 5)} loading={loading} updateStatus={updateStatus} />
-            </div>
-          </>
-        )}
+            <section className="admin-panel">
+              <div className="panel-heading"><div><span className="eyebrow">LATEST ACTIVITY</span><h2>Recent orders</h2></div><button className="text-button" onClick={() => setAdminTab("orders")}>View all <ChevronRight size={16} /></button></div>
+              <OrdersTable orders={orders.slice(0, 4)} updateOrder={updateOrder} />
+            </section>
+          </>}
 
-        {tab === "Orders" && (
-          <div className="admin-panel">
-            <div className="panel-heading">
-              <div><span className="eyebrow">CUSTOMER PURCHASES</span><h2>All orders</h2></div>
-              <span>{orders.length} orders</span>
-            </div>
-            <OrdersTable orders={orders} loading={loading} updateStatus={updateStatus} showDetails />
-          </div>
-        )}
-
-        {tab === "Menu & prices" && (
-          <div className="admin-panel">
+          {adminTab === "products" && <section className="admin-panel">
             <span className="eyebrow">CURRENT MENU</span>
-            <h2>Milkshakes</h2>
-            <p className="admin-menu-price">All Kenkey milkshake flavours: <strong>GH₵15 each</strong></p>
-            <p className="admin-menu-price">Extra milk: <strong>+GH₵5 per drink</strong></p>
-            <div className="admin-flavours">{milkshakeFlavours.map(f => <span key={f}>{f}</span>)}</div>
+            <h2>Kenkey milkshake</h2>
+            <p className="admin-menu-price">All flavours: <strong>GH₵15 each</strong></p>
+            <div className="admin-flavours">{milkshakeFlavours.map((flavour) => <span key={flavour}>{flavour}</span>)}</div>
+            <p className="admin-menu-price">Extra milk: <strong>GH₵5</strong></p>
             <hr />
-            <h2>Milky Doughnuts</h2>
-            <p className="admin-menu-price">Available flavours</p>
-            <div className="admin-flavours">{donutFlavours.map(f => <span key={f}>{f}</span>)}</div>
+            <h2>Milky doughnuts</h2>
+            <div className="admin-flavours">{donutFlavours.map((flavour) => <span key={flavour}>{flavour}</span>)}</div>
             <div className="price-list">
-              {Object.entries(donutPrices).map(([size, price]) => (
-                <div key={size}><span>{size} doughnut{size === "1" ? "" : "s"}</span><strong>{money(price)}</strong></div>
+              {Object.entries(donutPrices).map(([quantity, price]) => (
+                <div key={quantity}><span>{quantity} doughnut{quantity === "1" ? "" : "s"}</span><strong>{money(price)}</strong></div>
               ))}
             </div>
+            <p className="admin-menu-price">Extra milk: <strong>GH₵5</strong></p>
+            <p className="admin-disclaimer">These are the menu prices currently displayed on the customer website.</p>
+          </section>}
+
+          {adminTab === "orders" && <section className="admin-panel">
+            <div className="panel-heading"><div><span className="eyebrow">CUSTOMER ACTIVITY</span><h2>Orders</h2></div></div>
+            <OrdersTable orders={orders} updateOrder={updateOrder} />
+            <p className="admin-disclaimer">These are sample orders for the dashboard demonstration. WhatsApp orders are received directly in your WhatsApp chat.</p>
+          </section>}
+          <p className="admin-disclaimer">This dashboard is a front-end demonstration. It does not save orders or changes permanently and is not password-protected.</p>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="site-shell" id="home">
+      <div className="announcement">A little sweetness, a lot of happiness. Welcome to MILKY BITES!</div>
+      <header className="site-header">
+        <Logo />
+        <button className="mobile-menu-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation">
+          {mobileMenu ? <X /> : <Menu />}
+        </button>
+        <nav className={mobileMenu ? "main-nav open" : "main-nav"}>
+          <button onClick={() => goTo("home")}>Home</button>
+          <button onClick={() => goTo("menu")}>Our menu</button>
+          <button onClick={() => goTo("videos")}>Videos</button>
+          <button onClick={() => goTo("about")}>About us</button>
+          <button className="nav-order" onClick={() => goTo("menu")}><ShoppingBag size={16} /> Order now</button>
+          <button className="cart-nav" onClick={() => goTo("cart")}><ShoppingCart size={18} /><span>{cartCount}</span></button>
+        </nav>
+      </header>
+
+      <main>
+        <section className="hero">
+          <div className="hero-copy">
+            <span className="hero-kicker">SIP · BITE · SMILE</span>
+            <h1>Good vibes.<br /><em>Great bites.</em></h1>
+            <p>Enjoy our creamy kenkey milkshakes and soft, sweet milky doughnuts. Pick your favourite flavour and let us make your day sweeter.</p>
+            <div className="hero-actions">
+              <button className="primary-button" onClick={() => goTo("menu")}>Explore our menu <ChevronRight size={18} /></button>
+              <button className="secondary-button" onClick={() => goTo("videos")}><Play size={16} /> Watch our videos</button>
+            </div>
+            <div className="hero-note"><span>✦</span> Freshly made. Lovingly served.</div>
           </div>
-        )}
+          <div className="hero-art">
+            <div className="hero-image-frame">
+              <img src="https://res.cloudinary.com/oz4t0ixr/image/upload/f_auto,q_auto/7df3c6a6-9914-479a-8d5b-bc4885303c10" alt="MILKY BITES treat" />
+            </div>
+            <div className="floating-note"><strong>Made with love</strong><span>Every sip, every bite.</span></div>
+            <span className="hero-spark spark-one">✦</span>
+            <span className="hero-spark spark-two">✳</span>
+          </div>
+        </section>
+
+        <section className="trust-strip">
+          <div><strong>01</strong><span>Deliciously creamy</span></div>
+          <div><strong>02</strong><span>Freshly prepared</span></div>
+          <div><strong>03</strong><span>Made to make you smile</span></div>
+        </section>
+
+        <section className="menu-section section-pad" id="menu">
+          <div className="section-heading">
+            <span className="eyebrow">THE GOOD STUFF</span>
+            <h2>Find your <em>favourite.</em></h2>
+            <p>Choose your flavour, add extra milk if you like, and order directly through WhatsApp.</p>
+          </div>
+
+          <div className="menu-tools">
+            <div className="category-tabs">
+              {["All", "Milkshakes", "Doughnuts"].map((item) => (
+                <button key={item} className={category === item ? "category-tab selected" : "category-tab"} onClick={() => setCategory(item)}>{item}</button>
+              ))}
+            </div>
+            <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search menu..." /></label>
+          </div>
+
+          <div className="order-options">
+            {menuItems.some((item) => item.category === "Milkshakes") && (
+              <article className="order-card">
+                <div className="order-card-image milkshake-art"><span>🥤</span></div>
+                <div className="order-card-content">
+                  <span className="product-tag-inline">KENKEY MILKSHAKE</span>
+                  <h3>Kenkey Milkshake</h3>
+                  <p>Choose from five delicious flavours. Each milkshake is GH₵15.</p>
+                  <label className="field-label">Choose your flavour</label>
+                  <select value={milkshakeFlavour} onChange={(e) => setMilkshakeFlavour(e.target.value)}>
+                    {milkshakeFlavours.map((flavour) => <option key={flavour}>{flavour}</option>)}
+                  </select>
+                  <label className="extra-option">
+                    <input type="checkbox" checked={milkshakeExtraMilk} onChange={(e) => setMilkshakeExtraMilk(e.target.checked)} />
+                    <span>Extra milk <strong>+ GH₵5</strong></span>
+                  </label>
+                  <div className="order-card-bottom">
+                    <strong>{money(15 + (milkshakeExtraMilk ? 5 : 0))}</strong>
+                    <button className="add-button" onClick={addMilkshake}><Plus size={17} /> Add to basket</button>
+                  </div>
+                </div>
+              </article>
+            )}
+
+            {menuItems.some((item) => item.category === "Doughnuts") && (
+              <article className="order-card">
+                <div className="order-card-image donut-art"><span>🍩</span></div>
+                <div className="order-card-content">
+                  <span className="product-tag-inline">MILKY DOUGHNUTS</span>
+                  <h3>Milky Doughnuts</h3>
+                  <p>Choose plain, chocolate or strawberry, then select your quantity.</p>
+                  <label className="field-label">Choose your flavour</label>
+                  <select value={donutFlavour} onChange={(e) => setDonutFlavour(e.target.value)}>
+                    {donutFlavours.map((flavour) => <option key={flavour}>{flavour}</option>)}
+                  </select>
+                  <label className="field-label">Choose quantity</label>
+                  <select value={donutQuantity} onChange={(e) => setDonutQuantity(Number(e.target.value))}>
+                    {Object.entries(donutPrices).map(([quantity, price]) => (
+                      <option value={quantity} key={quantity}>{quantity} doughnut{quantity === "1" ? "" : "s"} — {money(price)}</option>
+                    ))}
+                  </select>
+                  <label className="extra-option">
+                    <input type="checkbox" checked={donutExtraMilk} onChange={(e) => setDonutExtraMilk(e.target.checked)} />
+                    <span>Extra milk <strong>+ GH₵5</strong></span>
+                  </label>
+                  <div className="order-card-bottom">
+                    <strong>{money(donutPrices[donutQuantity] + (donutExtraMilk ? 5 : 0))}</strong>
+                    <button className="add-button" onClick={addDonuts}><Plus size={17} /> Add to basket</button>
+                  </div>
+                </div>
+              </article>
+            )}
+          </div>
+
+          {menuItems.length === 0 && <p className="empty-state">No menu items match your search.</p>}
+
+          <div className="price-information">
+            <h3>Our doughnut prices</h3>
+            <div className="price-list">
+              {Object.entries(donutPrices).map(([quantity, price]) => (
+                <div key={quantity}><span>{quantity} doughnut{quantity === "1" ? "" : "s"}</span><strong>{money(price)}</strong></div>
+              ))}
+            </div>
+            <p>Extra milk costs GH₵5 for either a kenkey milkshake or milky doughnuts.</p>
+          </div>
+        </section>
+
+        <section className="cart-section section-pad" id="cart">
+          <div className="section-heading compact-heading">
+            <span className="eyebrow">YOUR SELECTION</span>
+            <h2>Your <em>basket.</em></h2>
+            <p>Check your selection before sending your order to MILKY BITES on WhatsApp.</p>
+          </div>
+          {cart.length === 0 ? (
+            <div className="empty-cart">
+              <ShoppingBag size={32} />
+              <p>Your basket is waiting for something delicious.</p>
+              <button className="secondary-button" onClick={() => goTo("menu")}>Browse the menu</button>
+            </div>
+          ) : (
+            <div className="cart-panel">
+              {cart.map((item) => (
+                <div className="cart-row" key={item.id}>
+                  <div><strong>{item.name}</strong><small>{money(item.price)}</small></div>
+                  <strong>{money(item.price)}</strong>
+                  <button className="remove-button" onClick={() => removeFromCart(item.id)} aria-label={Remove ${item.name}}><Trash2 size={17} /></button>
+                </div>
+              ))}
+              <div className="cart-total"><span>Total</span><strong>{money(cartTotal)}</strong></div>
+              <button className="primary-button checkout-button" onClick={() => orderOnWhatsApp()}>Order via WhatsApp <MessageCircle size={18} /></button>
+            </div>
+          )}
+        </section>
+
+        <section className="video-section section-pad" id="videos">
+          <div className="section-heading light-heading">
+            <span className="eyebrow">A CLOSER LOOK</span>
+            <h2>See the <em>goodness.</em></h2>
+            <p>Take a look at the MILKY BITES experience.</p>
+          </div>
+          <div className="video-grid">
+            {videos.map((url, index) => (
+              <div className="video-card" key={url}>
+                <div className="video-frame">
+                  <iframe src={url} title={MILKY BITES video ${index + 1}} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen loading={index === 0 ? "eager" : "lazy"} />
+                </div>
+                <span>0{index + 1} / MILKY BITES</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="about-section section-pad" id="about">
+          <div className="about-logo"><img src="/milky-bites-logo.png" alt="MILKY BITES logo" /></div>
+          <div className="about-copy">
+            <span className="eyebrow">A LITTLE ABOUT US</span>
+            <h2>Made for the love of <em>good treats.</em></h2>
+            <p>At MILKY BITES, we believe the little things make life sweeter. Enjoy our kenkey milkshakes in plain kenkey, strawberry, vanilla, banana and chocolate flavours, plus our plain, chocolate and strawberry milky doughnuts.</p>
+            <button className="primary-button" onClick={() => orderOnWhatsApp([{ name: "MILKY BITES menu enquiry", price: 0, quantity: 1 }])}>Chat with us <MessageCircle size={17} /></button>
+          </div>
+        </section>
+
+        <section className="contact-banner">
+          <div><span className="eyebrow">READY FOR A TREAT?</span><h2>Your next favourite bite is one message away.</h2></div>
+          <a className="light-button" href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">WhatsApp MILKY BITES <MessageCircle size={18} /></a>
+        </section>
       </main>
+
+      <footer className="site-footer">
+        <Logo />
+        <p>KENKEY MILKSHAKE &amp; MILKY DOUGHNUTS</p>
+        <a href={https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer"><MessageCircle size={16} /> 0593512502</a>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} MILKY BITES. All rights reserved.</span>
+          <button onClick={() => { setPage("admin"); window.scrollTo(0, 0); }}>Admin dashboard</button>
+        </div>
+      </footer>
+      <a className="floating-whatsapp" href={https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" aria-label="Chat with MILKY BITES on WhatsApp"><MessageCircle size={24} /></a>
     </div>
   );
 }
 
-function OrdersTable({ orders, loading, updateStatus, showDetails = false }) {
-  if (loading) return <p className="empty-state">Loading orders...</p>;
-  if (!orders.length) return <p className="empty-state">No orders have been received yet.</p>;
-
+function OrdersTable({ orders, updateOrder }) {
+  if (!orders.length) return <p className="empty-state">There are no orders yet.</p>;
   return (
     <div className="table-wrap">
       <table className="orders-table">
-        <thead>
-          <tr>
-            <th>Order</th><th>Customer</th><th>Total</th><th>Status</th>
-            {showDetails && <th>Delivery details</th>}
-          </tr>
-        </thead>
+        <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
         <tbody>
           {orders.map((order) => (
             <tr key={order.id}>
-              <td><strong>{order.order_number || order.id}</strong><small>{new Date(order.created_at).toLocaleString()}</small></td>
-              <td>{order.customer_name}<small>{order.phone}</small></td>
-              <td><strong>{money(order.total)}</strong></td>
+              <td><strong>{order.id}</strong></td>
+              <td>{order.customer}</td>
+              <td>{order.items}</td>
+              <td>{money(order.total)}</td>
               <td>
-                <select className={`status-select ${order.status}`} value={order.status} onChange={(e) => updateStatus(order.id, e.target.value)}>
-                  <option value="pending">Pending</option>
-                  <option value="preparing">Preparing</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                <select className={status-select ${order.status.toLowerCase()}} value={order.status} onChange={(e) => updateOrder(order.id, e.target.value)}>
+                  <option>Pending</option><option>Preparing</option><option>Completed</option><option>Cancelled</option>
                 </select>
               </td>
-              {showDetails && (
-                <td>
-                  {order.region}, {order.town}
-                  <small>{order.delivery_address}</small>
-                  <small>{Array.isArray(order.items) ? order.items.map(item => `${item.quantity} × ${item.name}`).join(", ") : ""}</small>
-                </td>
-              )}
             </tr>
           ))}
         </tbody>
@@ -564,184 +425,4 @@ function OrdersTable({ orders, loading, updateStatus, showDetails = false }) {
   );
 }
 
-export default function App() {
-  const [cart, setCart] = useState([]);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [adminSession, setAdminSession] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(window.location.hash === "#admin");
-
-  useEffect(() => {
-    const handleHash = () => setIsAdmin(window.location.hash === "#admin");
-    window.addEventListener("hashchange", handleHash);
-
-    if (supabase) {
-      supabase.auth.getSession().then(({ data }) => {
-        if (data.session) setAdminSession(data.session);
-      });
-    }
-    return () => window.removeEventListener("hashchange", handleHash);
-  }, []);
-
-  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const cartTotal = cart.reduce((sum, item) => sum + item.total, 0);
-
-  const addItems = (newItems) => {
-    setCart((current) => {
-      const next = [...current];
-      newItems.forEach((item) => {
-        const existingIndex = next.findIndex((row) => row.id === item.id);
-        if (existingIndex >= 0) {
-          next[existingIndex] = {
-            ...next[existingIndex],
-            quantity: next[existingIndex].quantity + item.quantity,
-            total: next[existingIndex].total + item.total
-          };
-        } else next.push(item);
-      });
-      return next;
-    });
-    document.getElementById("cart")?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const logout = async () => {
-    if (supabase) await supabase.auth.signOut();
-    setAdminSession(null);
-    window.location.hash = "home";
-    setIsAdmin(false);
-  };
-
-  if (isAdmin) {
-    if (!adminSession) return <AdminLogin onLogin={setAdminSession} />;
-    return <AdminDashboard session={adminSession} onLogout={logout} />;
-  }
-
-  return (
-    <div className="site-shell" id="home">
-      <div className="announcement">FRESHLY MADE WITH LOVE · ORDER FROM MILKY BITES</div>
-      <header className="site-header">
-        <Logo />
-        <button className="mobile-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">
-          {menuOpen ? <X /> : <Menu />}
-        </button>
-        <nav className={`main-nav ${menuOpen ? "open" : ""}`}>
-          <button onClick={() => { document.getElementById("home").scrollIntoView(); setMenuOpen(false); }}>Home</button>
-          <button onClick={() => { document.getElementById("order").scrollIntoView(); setMenuOpen(false); }}>Our Menu</button>
-          <button onClick={() => { document.getElementById("about").scrollIntoView(); setMenuOpen(false); }}>About Us</button>
-          <button className="cart-nav" onClick={() => { document.getElementById("cart").scrollIntoView(); setMenuOpen(false); }}>
-            <ShoppingCart size={17} /> Cart <span>{cartCount}</span>
-          </button>
-          <button className="nav-order" onClick={() => { document.getElementById("order").scrollIntoView(); setMenuOpen(false); }}>Order now</button>
-        </nav>
-      </header>
-
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="hero-kicker">A LITTLE TASTE OF HAPPINESS</span>
-          <h1>Good days<br />start with <em>good bites.</em></h1>
-          <p>Enjoy delicious Kenkey milkshakes and soft, delightful Milky Doughnuts, freshly made for you.</p>
-          <div className="hero-actions">
-            <a href="#order" className="primary-button">Explore our menu <ChevronRight size={17} /></a>
-            <a href="#about" className="secondary-button">Our story</a>
-          </div>
-          <div className="hero-note"><span>✦</span> Made fresh. Served with love.</div>
-        </div>
-        <div className="hero-art">
-          <div className="hero-image-frame"><img src={heroImage} alt="MILKY BITES treat" /></div>
-          <div className="floating-note"><strong>Made with love</strong><span>Every bite, every sip.</span></div>
-          <span className="hero-spark spark-one">✳</span><span className="hero-spark spark-two">✦</span>
-        </div>
-      </section>
-
-      <section className="trust-strip">
-        <div><strong>01</strong><span>Freshly prepared</span></div>
-        <div><strong>02</strong><span>Delicious flavours</span></div>
-        <div><strong>03</strong><span>Made for sharing</span></div>
-      </section>
-
-      <section className="menu-section section-pad" id="order">
-        <div className="section-heading">
-          <span className="eyebrow">THE MILKY BITES MENU</span>
-          <h2>Your favourites, <em>made fresh.</em></h2>
-          <p>Choose your flavours and quantities, then add them to your cart.</p>
-        </div>
-        <div className="menu-tools">
-          <div className="category-tabs">
-            <span className="category-tab selected">Milkshakes & Doughnuts</span>
-          </div>
-          <label className="search-box"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search menu..." /></label>
-        </div>
-        <div className="order-options">
-          {(!search || "kenkey milkshake milkshakes".includes(search.toLowerCase())) && (
-            <ProductCard
-              title="Kenkey Milkshake"
-              description="A smooth and delicious milkshake in your favourite flavour."
-              type="milkshake"
-              onAdd={addItems}
-            />
-          )}
-          {(!search || "milky doughnuts doughnut donuts".includes(search.toLowerCase())) && (
-            <ProductCard
-              title="Milky Doughnuts"
-              description="Soft, tasty doughnuts available in four delicious flavours."
-              type="donut"
-              onAdd={addItems}
-            />
-          )}
-        </div>
-        <div className="price-information">
-          <h3>Milky Doughnuts package prices</h3>
-          <div className="price-list">
-            {Object.entries(donutPrices).map(([size, price]) => (
-              <div key={size}><span>{size} doughnut{size === "1" ? "" : "s"}</span><strong>{money(price)}</strong></div>
-            ))}
-          </div>
-          <p>Kenkey milkshakes cost GH₵15 each. Extra milk is GH₵5 per drink.</p>
-        </div>
-      </section>
-
-      <CartSection cart={cart} setCart={setCart} onCheckout={() => setCheckoutOpen(true)} />
-
-      <section className="about-section section-pad" id="about">
-        <div className="about-logo"><img src="/milky-bites-logo.png" alt="MILKY BITES logo" /></div>
-        <div className="about-copy">
-          <span className="eyebrow">OUR STORY</span>
-          <h2>A little sweetness makes <em>every day better.</em></h2>
-          <p>At MILKY BITES, we believe good food brings people together. We make delicious Kenkey milkshakes and Milky Doughnuts to add a little joy to your day.</p>
-          <a className="primary-button" href="#order">Order your favourites <ChevronRight size={17} /></a>
-        </div>
-      </section>
-
-      <section className="contact-banner">
-        <div><span className="eyebrow">READY FOR A TREAT?</span><h2>Your next favourite bite is waiting.</h2></div>
-        <a className="light-button" href={whatsappLink("Hello MILKY BITES, I would like to make an enquiry.")} target="_blank" rel="noreferrer">
-          <MessageCircle size={18} /> Chat with us
-        </a>
-      </section>
-
-      <footer className="site-footer">
-        <Logo />
-        <p>KENKEY MILKSHAKES · MILKY DOUGHNUTS</p>
-        <a href={whatsappLink("Hello MILKY BITES!")} target="_blank" rel="noreferrer"><MessageCircle size={16} /> 0593512502</a>
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} MILKY BITES. All rights reserved.</span>
-          <button onClick={() => { window.location.hash = "admin"; setIsAdmin(true); }}>Admin</button>
-        </div>
-      </footer>
-
-      <a className="floating-whatsapp" href={whatsappLink("Hello MILKY BITES!")} target="_blank" rel="noreferrer" aria-label="WhatsApp MILKY BITES">
-        <MessageCircle size={25} />
-      </a>
-
-      {checkoutOpen && (
-        <CheckoutForm
-          cart={cart}
-          total={cartTotal}
-          onClose={() => setCheckoutOpen(false)}
-          onOrderPlaced={() => setCart([])}
-        />
-      )}
-    </div>
-  );
-}
+export default App;
