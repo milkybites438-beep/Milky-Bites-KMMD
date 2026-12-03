@@ -96,7 +96,14 @@ function Logo() {
 }
 
 function App() {
-  const [page, setPage] = useState("home");
+  const isAdminRoute =
+    window.location.pathname.replace(/\/+$/, "") === "/admin";
+
+  // The admin URL is completely separate from the public homepage.
+  if (isAdminRoute) {
+    return <AdminDashboard />;
+  }
+
   const [mobileMenu, setMobileMenu] = useState(false);
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -308,9 +315,6 @@ function App() {
       extraMilk: Boolean(item.extraMilk)
     }));
 
-    const location =
-      `${town}, ${customerRegion}. Delivery address: ${deliveryAddress.trim()}`;
-
     const whatsappItems = orderItems.map((item) => {
       const packageText = item.packageSize
         ? ` (${item.packageSize} pieces per package)`
@@ -336,11 +340,10 @@ function App() {
       `TOTAL: ${money(total)}\n\n` +
       `Thank you!`;
 
-    const encodedMessage = encodeURIComponent(message);
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
+    const url =
+      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
-    // Open a blank tab immediately so the browser does not block WhatsApp
-    // after the database request finishes.
+    // Open the WhatsApp tab before the database request to reduce popup blocking.
     const whatsappWindow = window.open("about:blank", "_blank");
 
     setIsSubmitting(true);
@@ -392,7 +395,6 @@ function App() {
   };
 
   const goTo = (id) => {
-    setPage("home");
     setMobileMenu(false);
 
     setTimeout(() => {
@@ -401,10 +403,6 @@ function App() {
       });
     }, 80);
   };
-
-  if (page === "admin") {
-    return <AdminDashboard />;
-  }
 
   return (
     <div className="site-shell" id="home">
@@ -990,7 +988,7 @@ function App() {
           </div>
         </section>
 
-       <section className="about-section section-pad" id="about">
+        <section className="about-section section-pad" id="about">
           <div className="about-logo">
             <img src="/milky-bites-logo.png" alt="MILKY BITES logo" />
           </div>
@@ -1051,15 +1049,6 @@ function App() {
           <span>
             © {new Date().getFullYear()} MILKY BITES. All rights reserved.
           </span>
-
-          <button
-            onClick={() => {
-              setPage("admin");
-              window.scrollTo(0, 0);
-            }}
-          >
-            Admin dashboard
-          </button>
         </div>
       </footer>
 
