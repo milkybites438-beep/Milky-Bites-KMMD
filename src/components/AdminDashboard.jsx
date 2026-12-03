@@ -7,7 +7,6 @@ import {
   TrendingUp,
   Clock,
   CheckCircle,
-  XCircle,
   MapPin,
   Phone,
   User,
@@ -26,37 +25,60 @@ const money = (amount) =>
 
 export default function AdminDashboard() {
   const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
   const [message, setMessage] = useState("");
   const [filter, setFilter] = useState("All");
 
-  useEffect(() => {
-    if (!supabase) return;
+  const isAdmin =
+    session?.user?.app_metadata?.role === "admin";
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+
+      if (error) {
+        setMessage(error.message);
+      }
+
+      setSession(data?.session || null);
+      setAuthLoading(false);
     });
 
     const {
       data: { subscription }
     } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
+      setAuthLoading(false);
+      setMessage("");
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (session) {
+    if (session && isAdmin) {
       loadOrders();
     } else {
       setOrders([]);
     }
-  }, [session]);
+  }, [session, isAdmin]);
 
   async function login(event) {
     event.preventDefault();
@@ -66,7 +88,7 @@ export default function AdminDashboard() {
 
     setLoggingIn(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password
     });
@@ -75,20 +97,34 @@ export default function AdminDashboard() {
 
     if (error) {
       setMessage(error.message);
-    } else {
-      setPassword("");
-      setMessage("");
+      return;
     }
+
+    if (data.user?.app_metadata?.role !== "admin") {
+      await supabase.auth.signOut();
+      setSession(null);
+      setPassword("");
+      setMessage(
+        "Access denied. This account is not authorised as a MILKY BITES administrator."
+      );
+      return;
+    }
+
+    setPassword("");
+    setMessage("");
   }
 
   async function logout() {
     if (!supabase) return;
+
     await supabase.auth.signOut();
+    setSession(null);
     setOrders([]);
+    setMessage("");
   }
 
   async function loadOrders() {
-    if (!supabase) return;
+    if (!supabase || !session || !isAdmin) return;
 
     setLoading(true);
     setMessage("");
@@ -102,8 +138,8 @@ export default function AdminDashboard() {
 
     if (error) {
       setMessage(
-        error.message.includes("permission")
-          ? "Your account does not have admin access yet."
+        error.message.toLowerCase().includes("permission")
+          ? "Your account does not have permission to view orders."
           : error.message
       );
       return;
@@ -113,7 +149,7 @@ export default function AdminDashboard() {
   }
 
   async function updateStatus(orderId, newStatus) {
-    if (!supabase) return;
+    if (!supabase || !session || !isAdmin) return;
 
     const { error } = await supabase
       .from("orders")
@@ -151,16 +187,28 @@ export default function AdminDashboard() {
     (order) => order.status === "Completed"
   ).length;
 
-  if (!supabaseConfigured) {
+  if (!supabaseConfigured || !supabase) {
     return (
       <div className="mb-admin-page">
         <div className="mb-admin-message">
           <AlertCircle size={36} />
-          <h2>Supabase is not connected yet</h2>
+          <h2>Supabase is not connected</h2>
           <p>
-            The dashboard files are ready. We will connect your
-            Supabase project and add its credentials next.
+            The admin dashboard cannot connect to the ordering
+            database. Please check the Supabase environment settings.
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authLoading) {
+    return (
+      <div className="mb-admin-page">
+        <div className="mb-admin-message">
+          <Lock size={36} />
+          <h2>Checking admin access...</h2>
+          <p>Please wait while we verify your login.</p>
         </div>
       </div>
     );
@@ -184,6 +232,7 @@ export default function AdminDashboard() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="Enter admin email"
+            autoComplete="username"
             required
           />
 
@@ -194,10 +243,15 @@ export default function AdminDashboard() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Enter password"
+            autoComplete="current-password"
             required
           />
 
-          {message && <p className="mb-admin-error">{message}</p>}
+          {message && (
+            <p className="mb-admin-error" role="alert">
+              {message}
+            </p>
+          )}
 
           <button
             className="mb-admin-primary"
@@ -208,6 +262,29 @@ export default function AdminDashboard() {
             {loggingIn ? "Signing in..." : "Sign In"}
           </button>
         </form>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="mb-admin-page">
+        <div className="mb-admin-message">
+          <Lock size={36} />
+          <h2>Access Denied</h2>
+          <p>
+            Your account is not authorised to access the
+            MILKY BITES admin dashboard.
+          </p>
+
+          <button
+            className="mb-admin-primary"
+            onClick={logout}
+          >
+            <LogOut size={17} />
+            Sign Out
+          </button>
+        </div>
       </div>
     );
   }
@@ -239,7 +316,7 @@ export default function AdminDashboard() {
       </header>
 
       {message && (
-        <div className="mb-admin-notice">
+        <div className="mb-admin-notice" role="alert">
           <AlertCircle size={17} />
           {message}
         </div>
