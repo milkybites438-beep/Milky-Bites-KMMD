@@ -1,18 +1,22 @@
-import { supabase } from "./lib/supabase";
-import AdminDashboard from "./components/AdminDashboard";
+
 import React, { useMemo, useState } from "react";
 import {
   Menu, X, ShoppingBag, ShoppingCart, Play, Plus,
-  Trash2, LayoutDashboard, Package, ClipboardList, Home,
-  MessageCircle, ChevronRight, Clock, Search, LogOut,
-  MapPin, User, Phone, CheckCircle
+  Trash2, ChevronRight, Search, MapPin, User, Phone,
+  MessageCircle
 } from "lucide-react";
+import { supabase, supabaseConfigured } from "./lib/supabase";
+import AdminDashboard from "./components/AdminDashboard";
 import "./App.css";
 
 const WHATSAPP_NUMBER = "233593512502";
 
 const milkshakeFlavours = [
-  "Plain Kenkey", "Strawberry", "Vanilla", "Banana", "Chocolate"
+  "Plain Kenkey",
+  "Strawberry",
+  "Vanilla",
+  "Banana",
+  "Chocolate"
 ];
 
 const donutFlavours = [
@@ -98,38 +102,35 @@ function App() {
   const [search, setSearch] = useState("");
 
   const [selectedMilkshakes, setSelectedMilkshakes] = useState([
-  "Plain Kenkey"
-]);
+    "Plain Kenkey"
+  ]);
 
-const [milkshakeQuantities, setMilkshakeQuantities] = useState({
-  "Plain Kenkey": 1,
-  Strawberry: 1,
-  Vanilla: 1,
-  Banana: 1,
-  Chocolate: 1
-});
+  const [milkshakeQuantities, setMilkshakeQuantities] = useState({
+    "Plain Kenkey": 1,
+    Strawberry: 1,
+    Vanilla: 1,
+    Banana: 1,
+    Chocolate: 1
+  });
 
-const [selectedDonuts, setSelectedDonuts] = useState([
-  "Plain"
-]);
+  const [selectedDonuts, setSelectedDonuts] = useState(["Plain"]);
 
-const [donutPackageSizes, setDonutPackageSizes] = useState({
-  Plain: 1,
-  Strawberry: 1,
-  Banana: 1
-});
+  const [donutPackageSizes, setDonutPackageSizes] = useState({
+    Plain: 1,
+    Strawberry: 1,
+    Banana: 1
+  });
 
-const [donutPackageCounts, setDonutPackageCounts] = useState({
-  Plain: 1,
-  Strawberry: 1,
-  Banana: 1
-});
+  const [donutPackageCounts, setDonutPackageCounts] = useState({
+    Plain: 1,
+    Strawberry: 1,
+    Banana: 1
+  });
 
-const [milkshakeExtraMilk, setMilkshakeExtraMilk] = useState(false);
-const [donutExtraMilk, setDonutExtraMilk] = useState(false);
+  const [milkshakeExtraMilk, setMilkshakeExtraMilk] = useState(false);
+  const [donutExtraMilk, setDonutExtraMilk] = useState(false);
 
   const [cart, setCart] = useState([]);
-  const [adminTab, setAdminTab] = useState("overview");
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -137,26 +138,20 @@ const [donutExtraMilk, setDonutExtraMilk] = useState(false);
   const [customerTown, setCustomerTown] = useState("");
   const [customTown, setCustomTown] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [checkoutMessage, setCheckoutMessage] = useState("");
 
-  const [orders, setOrders] = useState([
-    {
-      id: "MB1001",
-      customer: "Sample customer",
-      phone: "Not provided",
-      location: "Not provided",
-      items: "2 Strawberry Kenkey Milkshakes",
-      total: 30,
-      status: "Pending"
-    }
-  ]);
+  const [checkoutMessage, setCheckoutMessage] = useState("");
+  const [whatsappLink, setWhatsappLink] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [orderSaved, setOrderSaved] = useState(false);
 
   const cartCount = cart.reduce(
-    (sum, item) => sum + item.quantity, 0
+    (sum, item) => sum + Number(item.quantity || 0),
+    0
   );
 
   const cartTotal = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity, 0
+    (sum, item) => sum + item.price * item.quantity,
+    0
   );
 
   const menuItems = useMemo(() => [
@@ -175,8 +170,10 @@ const [donutExtraMilk, setDonutExtraMilk] = useState(false);
   ].filter((item) => {
     const categoryMatch =
       category === "All" || item.category === category;
+
     const searchMatch =
       item.name.toLowerCase().includes(search.toLowerCase());
+
     return categoryMatch && searchMatch;
   }), [category, search]);
 
@@ -186,66 +183,89 @@ const [donutExtraMilk, setDonutExtraMilk] = useState(false);
       {
         ...item,
         id: `${Date.now()}-${Math.random()}`,
-        quantity: 1
+        quantity: Number(item.quantity ?? 1)
       }
     ]);
+
+    setCheckoutMessage("");
+    setWhatsappLink("");
+    setOrderSaved(false);
+  };
+
+  const toggleMilkshake = (flavour) => {
+    setSelectedMilkshakes((current) =>
+      current.includes(flavour)
+        ? current.filter((item) => item !== flavour)
+        : [...current, flavour]
+    );
+  };
+
+  const toggleDonut = (flavour) => {
+    setSelectedDonuts((current) =>
+      current.includes(flavour)
+        ? current.filter((item) => item !== flavour)
+        : [...current, flavour]
+    );
   };
 
   const addMilkshakes = () => {
-  if (selectedMilkshakes.length === 0) {
-    setCheckoutMessage("Please select at least one milkshake flavour.");
-    return;
-  }
+    if (selectedMilkshakes.length === 0) {
+      setCheckoutMessage("Please select at least one milkshake flavour.");
+      return;
+    }
 
-  selectedMilkshakes.forEach((flavour) => {
-    const quantity = Number(milkshakeQuantities[flavour] || 1);
-    const price = 15 + (milkshakeExtraMilk ? 5 : 0);
+    selectedMilkshakes.forEach((flavour) => {
+      const quantity = Number(milkshakeQuantities[flavour] || 1);
+      const price = 15 + (milkshakeExtraMilk ? 5 : 0);
 
-    addToCart({
-      name: `${flavour} Kenkey Milkshake${milkshakeExtraMilk ? " + Extra Milk" : ""}`,
-      flavour,
-      product: "Kenkey Milkshake",
-      price,
-      quantity,
-      details: "Milkshake"
+      addToCart({
+        name: `${flavour} Kenkey Milkshake${milkshakeExtraMilk ? " + Extra Milk" : ""}`,
+        product: "Kenkey Milkshake",
+        flavour,
+        price,
+        quantity,
+        extraMilk: milkshakeExtraMilk
+      });
     });
-  });
 
-  setMilkshakeExtraMilk(false);
-};
-
-const addDonuts = () => {
-  if (selectedDonuts.length === 0) {
-    setCheckoutMessage("Please select at least one doughnut flavour.");
-    return;
-  }
-
-  selectedDonuts.forEach((flavour) => {
-    const packageSize = Number(donutPackageSizes[flavour] || 1);
-    const packageCount = Number(donutPackageCounts[flavour] || 1);
-    const price = donutPrices[packageSize] + (donutExtraMilk ? 5 : 0);
-
-    addToCart({
-      name: `${flavour} Milky Doughnuts (${packageSize}-piece package)${donutExtraMilk ? " + Extra Milk" : ""}`,
-      flavour,
-      product: "Milky Doughnuts",
-      packageSize,
-      price,
-      quantity: packageCount,
-      details: "Doughnuts"
-    });
-  });
-
-  setDonutExtraMilk(false);
-};
-
-  const removeFromCart = (id) => {
-    setCart((current) => current.filter(
-      (item) => item.id !== id
-    ));
+    setMilkshakeExtraMilk(false);
   };
 
-  const submitOrder = () => {
+  const addDonuts = () => {
+    if (selectedDonuts.length === 0) {
+      setCheckoutMessage("Please select at least one doughnut flavour.");
+      return;
+    }
+
+    selectedDonuts.forEach((flavour) => {
+      const packageSize = Number(donutPackageSizes[flavour] || 1);
+      const packageCount = Number(donutPackageCounts[flavour] || 1);
+      const price = donutPrices[packageSize] + (donutExtraMilk ? 5 : 0);
+
+      addToCart({
+        name: `${flavour} Milky Doughnuts (${packageSize}-piece package)${donutExtraMilk ? " + Extra Milk" : ""}`,
+        product: "Milky Doughnuts",
+        flavour,
+        packageSize,
+        price,
+        quantity: packageCount,
+        extraMilk: donutExtraMilk
+      });
+    });
+
+    setDonutExtraMilk(false);
+  };
+
+  const removeFromCart = (id) => {
+    setCart((current) => current.filter((item) => item.id !== id));
+    setOrderSaved(false);
+    setWhatsappLink("");
+    setCheckoutMessage("");
+  };
+
+  const submitOrder = async () => {
+    if (isSubmitting || orderSaved) return;
+
     if (!cart.length) {
       setCheckoutMessage("Please add items to your basket first.");
       return;
@@ -268,11 +288,41 @@ const addDonuts = () => {
       return;
     }
 
-    const location = `${town}, ${customerRegion}. Delivery address: ${deliveryAddress.trim()}`;
+    if (!supabaseConfigured || !supabase) {
+      setCheckoutMessage(
+        "The ordering service is not configured yet. Please contact MILKY BITES directly on WhatsApp."
+      );
+      return;
+    }
 
-    const orderItems = cart.map((item) =>
-      `• ${item.name} — ${money(item.price)}`
-    ).join("\n");
+    const total = Number(cartTotal.toFixed(2));
+
+    const orderItems = cart.map((item) => ({
+      name: item.name,
+      product: item.product,
+      flavour: item.flavour,
+      packageSize: item.packageSize || null,
+      quantity: item.quantity,
+      price: item.price,
+      total: Number((item.price * item.quantity).toFixed(2)),
+      extraMilk: Boolean(item.extraMilk)
+    }));
+
+    const location =
+      `${town}, ${customerRegion}. Delivery address: ${deliveryAddress.trim()}`;
+
+    const whatsappItems = orderItems.map((item) => {
+      const packageText = item.packageSize
+        ? ` (${item.packageSize} pieces per package)`
+        : "";
+
+      return (
+        `• ${item.name}${packageText}\n` +
+        `  Quantity: ${item.quantity}\n` +
+        `  Unit/package price: ${money(item.price)}\n` +
+        `  Line total: ${money(item.total)}`
+      );
+    }).join("\n\n");
 
     const message =
       `Hello MILKY BITES! I would like to place an order.\n\n` +
@@ -282,43 +332,69 @@ const addDonuts = () => {
       `Region: ${customerRegion}\n` +
       `Town: ${town}\n` +
       `Delivery address: ${deliveryAddress.trim()}\n\n` +
-      `ORDER DETAILS\n${orderItems}\n\n` +
-      `Total: ${money(cartTotal)}\n\n` +
+      `ORDER DETAILS\n${whatsappItems}\n\n` +
+      `TOTAL: ${money(total)}\n\n` +
       `Thank you!`;
 
-    const newOrder = {
-      id: `MB${Date.now().toString().slice(-7)}`,
-      customer: customerName.trim(),
-      phone: customerPhone.trim(),
-      location,
-      items: cart.map((item) => item.name).join(", "),
-      total: cartTotal,
-      status: "Pending"
-    };
+    const encodedMessage = encodeURIComponent(message);
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
 
-    // Add the order to the currently open admin dashboard state.
-    setOrders((current) => [newOrder, ...current]);
+    // Open a blank tab immediately so the browser does not block WhatsApp
+    // after the database request finishes.
+    const whatsappWindow = window.open("about:blank", "_blank");
 
-    // Open WhatsApp with the customer's complete order.
-    const whatsappUrl =
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    setIsSubmitting(true);
+    setCheckoutMessage("Saving your order securely...");
 
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    try {
+      const { error } = await supabase.from("orders").insert({
+        customer_name: customerName.trim(),
+        customer_phone: customerPhone.trim(),
+        region: customerRegion,
+        town,
+        delivery_address: deliveryAddress.trim(),
+        items: orderItems,
+        total,
+        status: "Pending"
+      });
 
-    setCheckoutMessage(
-      "Your order has been prepared. Please send the WhatsApp message to complete your order."
-    );
-  };
+      if (error) {
+        if (whatsappWindow) whatsappWindow.close();
 
-  const updateOrder = (id, status) => {
-    setOrders((current) => current.map((order) =>
-      order.id === id ? { ...order, status } : order
-    ));
+        console.error("Supabase order error:", error);
+
+        setCheckoutMessage(
+          "We could not save your order. Please try again. Your order has not been submitted."
+        );
+        return;
+      }
+
+      setOrderSaved(true);
+      setWhatsappLink(url);
+      setCheckoutMessage(
+        "Your order has been saved successfully! Now send the order details to MILKY BITES on WhatsApp."
+      );
+
+      if (whatsappWindow) {
+        whatsappWindow.location.href = url;
+      }
+    } catch (error) {
+      if (whatsappWindow) whatsappWindow.close();
+
+      console.error("Order submission error:", error);
+
+      setCheckoutMessage(
+        "Something went wrong while saving your order. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const goTo = (id) => {
     setPage("home");
     setMobileMenu(false);
+
     setTimeout(() => {
       document.getElementById(id)?.scrollIntoView({
         behavior: "smooth"
@@ -327,171 +403,7 @@ const addDonuts = () => {
   };
 
   if (page === "admin") {
-    return (
-      <div className="admin-layout">
-        <aside className="admin-sidebar">
-          <Logo />
-          <p className="admin-label">ADMIN PANEL</p>
-
-          <button
-            className={adminTab === "overview" ? "admin-nav active" : "admin-nav"}
-            onClick={() => setAdminTab("overview")}
-          >
-            <LayoutDashboard size={18} /> Overview
-          </button>
-
-          <button
-            className={adminTab === "products" ? "admin-nav active" : "admin-nav"}
-            onClick={() => setAdminTab("products")}
-          >
-            <Package size={18} /> Menu & prices
-          </button>
-
-          <button
-            className={adminTab === "orders" ? "admin-nav active" : "admin-nav"}
-            onClick={() => setAdminTab("orders")}
-          >
-            <ClipboardList size={18} /> Orders
-          </button>
-
-          <button
-            className="admin-nav back-home"
-            onClick={() => setPage("home")}
-          >
-            <Home size={18} /> View website
-          </button>
-        </aside>
-
-        <main className="admin-main">
-          <header className="admin-topbar">
-            <div>
-              <span className="eyebrow">MILKY BITES MANAGEMENT</span>
-              <h1>
-                {adminTab === "overview"
-                  ? "Dashboard overview"
-                  : adminTab === "products"
-                  ? "Menu and prices"
-                  : "Customer orders"}
-              </h1>
-            </div>
-
-            <button
-              className="outline-button"
-              onClick={() => setPage("home")}
-            >
-              <LogOut size={16} /> Exit dashboard
-            </button>
-          </header>
-
-          {adminTab === "overview" && (
-            <>
-              <div className="stats-grid">
-                <div className="stat-card">
-                  <span>Menu categories</span>
-                  <strong>2</strong>
-                  <Package />
-                </div>
-                <div className="stat-card">
-                  <span>Flavours</span>
-                  <strong>9</strong>
-                  <ShoppingBag />
-                </div>
-                <div className="stat-card">
-                  <span>Orders in this session</span>
-                  <strong>{orders.length}</strong>
-                  <ClipboardList />
-                </div>
-                <div className="stat-card">
-                  <span>Pending orders</span>
-                  <strong>{orders.filter((o) => o.status === "Pending").length}</strong>
-                  <Clock />
-                </div>
-              </div>
-
-              <section className="admin-panel">
-                <div className="panel-heading">
-                  <div>
-                    <span className="eyebrow">LATEST ACTIVITY</span>
-                    <h2>Recent orders</h2>
-                  </div>
-                  <button
-                    className="text-button"
-                    onClick={() => setAdminTab("orders")}
-                  >
-                    View all <ChevronRight size={16} />
-                  </button>
-                </div>
-                <OrdersTable orders={orders.slice(0, 4)} updateOrder={updateOrder} />
-              </section>
-            </>
-          )}
-
-          {adminTab === "products" && (
-            <section className="admin-panel">
-              <span className="eyebrow">CURRENT MENU</span>
-              <h2>Kenkey milkshake</h2>
-              <p className="admin-menu-price">
-                All flavours: <strong>GH₵15 each</strong>
-              </p>
-              <div className="admin-flavours">
-                {milkshakeFlavours.map((flavour) => (
-                  <span key={flavour}>{flavour}</span>
-                ))}
-              </div>
-              <p className="admin-menu-price">
-                Extra milk: <strong>GH₵5</strong>
-              </p>
-
-              <hr />
-
-              <h2>Milky doughnuts</h2>
-              <div className="admin-flavours">
-                {donutFlavours.map((flavour) => (
-                  <span key={flavour}>{flavour}</span>
-                ))}
-              </div>
-
-              <div className="price-list">
-                {Object.entries(donutPrices).map(([quantity, price]) => (
-                  <div key={quantity}>
-                    <span>{quantity} doughnut{quantity === "1" ? "" : "s"}</span>
-                    <strong>{money(price)}</strong>
-                  </div>
-                ))}
-              </div>
-
-              <p className="admin-menu-price">
-                Extra milk: <strong>GH₵5</strong>
-              </p>
-            </section>
-          )}
-
-          {adminTab === "orders" && (
-            <section className="admin-panel">
-              <div className="panel-heading">
-                <div>
-                  <span className="eyebrow">CUSTOMER ACTIVITY</span>
-                  <h2>Orders and customer details</h2>
-                </div>
-              </div>
-
-              <OrdersTable orders={orders} updateOrder={updateOrder} />
-
-              <p className="admin-disclaimer">
-                Orders shown here are held temporarily in this browser session.
-                A shared database is required for permanent storage and access
-                across devices.
-              </p>
-            </section>
-          )}
-
-          <p className="admin-disclaimer">
-            Dashboard demonstration: orders are not yet stored in a permanent
-            shared database.
-          </p>
-        </main>
-      </div>
-    );
+    return <AdminDashboard />;
   }
 
   return (
@@ -516,11 +428,14 @@ const addDonuts = () => {
           <button onClick={() => goTo("menu")}>Our menu</button>
           <button onClick={() => goTo("videos")}>Videos</button>
           <button onClick={() => goTo("about")}>About us</button>
+
           <button className="nav-order" onClick={() => goTo("menu")}>
             <ShoppingBag size={16} /> Order now
           </button>
+
           <button className="cart-nav" onClick={() => goTo("cart")}>
-            <ShoppingCart size={18} /><span>{cartCount}</span>
+            <ShoppingCart size={18} />
+            <span>{cartCount}</span>
           </button>
         </nav>
       </header>
@@ -529,20 +444,28 @@ const addDonuts = () => {
         <section className="hero">
           <div className="hero-copy">
             <span className="hero-kicker">SIP · BITE · SMILE</span>
-            <h1>Good vibes.<br /><em>Great bites.</em></h1>
+
+            <h1>
+              Good vibes.<br />
+              <em>Great bites.</em>
+            </h1>
+
             <p>
               Enjoy our creamy kenkey milkshakes and soft, sweet milky
               doughnuts. Pick your favourite flavour and let us make your
               day sweeter.
             </p>
+
             <div className="hero-actions">
               <button className="primary-button" onClick={() => goTo("menu")}>
                 Explore our menu <ChevronRight size={18} />
               </button>
+
               <button className="secondary-button" onClick={() => goTo("videos")}>
                 <Play size={16} /> Watch our videos
               </button>
             </div>
+
             <div className="hero-note">
               <span>✦</span> Freshly made. Lovingly served.
             </div>
@@ -555,10 +478,12 @@ const addDonuts = () => {
                 alt="MILKY BITES treat"
               />
             </div>
+
             <div className="floating-note">
               <strong>Made with love</strong>
               <span>Every sip, every bite.</span>
             </div>
+
             <span className="hero-spark spark-one">✦</span>
             <span className="hero-spark spark-two">✳</span>
           </div>
@@ -575,8 +500,8 @@ const addDonuts = () => {
             <span className="eyebrow">THE GOOD STUFF</span>
             <h2>Find your <em>favourite.</em></h2>
             <p>
-              Choose your flavour, add extra milk if you like, and add
-              your selection to your basket.
+              Select as many flavours as you like, choose your quantities,
+              and add your selection to your basket.
             </p>
           </div>
 
@@ -585,7 +510,11 @@ const addDonuts = () => {
               {["All", "Milkshakes", "Doughnuts"].map((item) => (
                 <button
                   key={item}
-                  className={category === item ? "category-tab selected" : "category-tab"}
+                  className={
+                    category === item
+                      ? "category-tab selected"
+                      : "category-tab"
+                  }
                   onClick={() => setCategory(item)}
                 >
                   {item}
@@ -613,20 +542,56 @@ const addDonuts = () => {
                 <div className="order-card-content">
                   <span className="product-tag-inline">KENKEY MILKSHAKE</span>
                   <h3>Kenkey Milkshake</h3>
+
                   <p>
-                    Choose from five delicious flavours. Each milkshake
-                    is GH₵15.
+                    Choose one or more of our five delicious flavours.
+                    Each milkshake is GH₵15.
                   </p>
 
-                  <label className="field-label">Choose your flavour</label>
-                  <select
-                    value={milkshakeFlavour}
-                    onChange={(e) => setMilkshakeFlavour(e.target.value)}
-                  >
-                    {milkshakeFlavours.map((flavour) => (
-                      <option key={flavour}>{flavour}</option>
-                    ))}
-                  </select>
+                  <label className="field-label">
+                    Select your flavours
+                  </label>
+
+                  {milkshakeFlavours.map((flavour) => (
+                    <label className="extra-option" key={flavour}>
+                      <input
+                        type="checkbox"
+                        checked={selectedMilkshakes.includes(flavour)}
+                        onChange={() => toggleMilkshake(flavour)}
+                      />
+                      <span>{flavour}</span>
+                    </label>
+                  ))}
+
+                  {selectedMilkshakes.length > 0 && (
+                    <div>
+                      <label className="field-label">
+                        Quantity for each selected flavour
+                      </label>
+
+                      {selectedMilkshakes.map((flavour) => (
+                        <div key={flavour}>
+                          <label className="field-label">{flavour}</label>
+                          <select
+                            value={milkshakeQuantities[flavour]}
+                            onChange={(e) =>
+                              setMilkshakeQuantities((current) => ({
+                                ...current,
+                                [flavour]: Number(e.target.value)
+                              }))
+                            }
+                          >
+                            {Array.from({ length: 10 }, (_, index) => index + 1)
+                              .map((quantity) => (
+                                <option key={quantity} value={quantity}>
+                                  {quantity}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <label className="extra-option">
                     <input
@@ -634,13 +599,26 @@ const addDonuts = () => {
                       checked={milkshakeExtraMilk}
                       onChange={(e) => setMilkshakeExtraMilk(e.target.checked)}
                     />
-                    <span>Extra milk <strong>+ GH₵5</strong></span>
+                    <span>
+                      Extra milk <strong>+ GH₵5 per milkshake</strong>
+                    </span>
                   </label>
 
                   <div className="order-card-bottom">
-                    <strong>{money(15 + (milkshakeExtraMilk ? 5 : 0))}</strong>
-                    <button className="add-button" onClick={addMilkshake}>
-                      <Plus size={17} /> Add to basket
+                    <strong>
+                      {money(
+                        selectedMilkshakes.reduce(
+                          (sum, flavour) =>
+                            sum +
+                            (15 + (milkshakeExtraMilk ? 5 : 0)) *
+                            Number(milkshakeQuantities[flavour] || 1),
+                          0
+                        )
+                      )}
+                    </strong>
+
+                    <button className="add-button" onClick={addMilkshakes}>
+                      <Plus size={17} /> Add selected
                     </button>
                   </div>
                 </div>
@@ -656,31 +634,73 @@ const addDonuts = () => {
                 <div className="order-card-content">
                   <span className="product-tag-inline">MILKY DOUGHNUTS</span>
                   <h3>Milky Doughnuts</h3>
+
                   <p>
-                    Choose your flavour and select your doughnut package.
+                    Select multiple flavours. Each flavour can have its
+                    own package size and number of packages.
                   </p>
 
-                  <label className="field-label">Choose your flavour</label>
-                  <select
-                    value={donutFlavour}
-                    onChange={(e) => setDonutFlavour(e.target.value)}
-                  >
-                    {donutFlavours.map((flavour) => (
-                      <option key={flavour}>{flavour}</option>
-                    ))}
-                  </select>
+                  <label className="field-label">
+                    Select your flavours
+                  </label>
 
-                  <label className="field-label">Choose quantity</label>
-                  <select
-                    value={donutQuantity}
-                    onChange={(e) => setDonutQuantity(Number(e.target.value))}
-                  >
-                    {Object.entries(donutPrices).map(([quantity, price]) => (
-                      <option value={quantity} key={quantity}>
-                        {quantity} doughnut{quantity === "1" ? "" : "s"} — {money(price)}
-                      </option>
-                    ))}
-                  </select>
+                  {donutFlavours.map((flavour) => (
+                    <label className="extra-option" key={flavour}>
+                      <input
+                        type="checkbox"
+                        checked={selectedDonuts.includes(flavour)}
+                        onChange={() => toggleDonut(flavour)}
+                      />
+                      <span>{flavour}</span>
+                    </label>
+                  ))}
+
+                  {selectedDonuts.map((flavour) => (
+                    <div key={flavour}>
+                      <label className="field-label">
+                        {flavour} — package size
+                      </label>
+
+                      <select
+                        value={donutPackageSizes[flavour]}
+                        onChange={(e) =>
+                          setDonutPackageSizes((current) => ({
+                            ...current,
+                            [flavour]: Number(e.target.value)
+                          }))
+                        }
+                      >
+                        {Object.entries(donutPrices).map(([quantity, price]) => (
+                          <option value={quantity} key={quantity}>
+                            {quantity} doughnut{quantity === "1" ? "" : "s"}
+                            {" — "}
+                            {money(price)}
+                          </option>
+                        ))}
+                      </select>
+
+                      <label className="field-label">
+                        {flavour} — number of packages
+                      </label>
+
+                      <select
+                        value={donutPackageCounts[flavour]}
+                        onChange={(e) =>
+                          setDonutPackageCounts((current) => ({
+                            ...current,
+                            [flavour]: Number(e.target.value)
+                          }))
+                        }
+                      >
+                        {Array.from({ length: 10 }, (_, index) => index + 1)
+                          .map((count) => (
+                            <option key={count} value={count}>
+                              {count} package{count === 1 ? "" : "s"}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  ))}
 
                   <label className="extra-option">
                     <input
@@ -688,15 +708,27 @@ const addDonuts = () => {
                       checked={donutExtraMilk}
                       onChange={(e) => setDonutExtraMilk(e.target.checked)}
                     />
-                    <span>Extra milk <strong>+ GH₵5</strong></span>
+                    <span>
+                      Extra milk <strong>+ GH₵5 per package</strong>
+                    </span>
                   </label>
 
                   <div className="order-card-bottom">
                     <strong>
-                      {money(donutPrices[donutQuantity] + (donutExtraMilk ? 5 : 0))}
+                      {money(
+                        selectedDonuts.reduce((sum, flavour) => {
+                          const size = Number(donutPackageSizes[flavour] || 1);
+                          const count = Number(donutPackageCounts[flavour] || 1);
+                          const packagePrice =
+                            donutPrices[size] + (donutExtraMilk ? 5 : 0);
+
+                          return sum + packagePrice * count;
+                        }, 0)
+                      )}
                     </strong>
+
                     <button className="add-button" onClick={addDonuts}>
-                      <Plus size={17} /> Add to basket
+                      <Plus size={17} /> Add selected
                     </button>
                   </div>
                 </div>
@@ -705,22 +737,27 @@ const addDonuts = () => {
           </div>
 
           {menuItems.length === 0 && (
-            <p className="empty-state">No menu items match your search.</p>
+            <p className="empty-state">
+              No menu items match your search.
+            </p>
           )}
 
           <div className="price-information">
             <h3>Our doughnut prices</h3>
+
             <div className="price-list">
               {Object.entries(donutPrices).map(([quantity, price]) => (
                 <div key={quantity}>
-                  <span>{quantity} doughnut{quantity === "1" ? "" : "s"}</span>
+                  <span>
+                    {quantity} doughnut{quantity === "1" ? "" : "s"}
+                  </span>
                   <strong>{money(price)}</strong>
                 </div>
               ))}
             </div>
+
             <p>
-              Extra milk costs GH₵5 for either a kenkey milkshake
-              or milky doughnuts.
+              Extra milk costs GH₵5 per milkshake or per doughnut package.
             </p>
           </div>
         </section>
@@ -739,7 +776,11 @@ const addDonuts = () => {
             <div className="empty-cart">
               <ShoppingBag size={32} />
               <p>Your basket is waiting for something delicious.</p>
-              <button className="secondary-button" onClick={() => goTo("menu")}>
+
+              <button
+                className="secondary-button"
+                onClick={() => goTo("menu")}
+              >
                 Browse the menu
               </button>
             </div>
@@ -749,9 +790,15 @@ const addDonuts = () => {
                 <div className="cart-row" key={item.id}>
                   <div>
                     <strong>{item.name}</strong>
-                    <small>{money(item.price)}</small>
+                    <small>
+                      {item.quantity} × {money(item.price)}
+                    </small>
                   </div>
-                  <strong>{money(item.price)}</strong>
+
+                  <strong>
+                    {money(item.price * item.quantity)}
+                  </strong>
+
                   <button
                     className="remove-button"
                     onClick={() => removeFromCart(item.id)}
@@ -780,6 +827,7 @@ const addDonuts = () => {
                 <label className="field-label">
                   <User size={16} /> Full name
                 </label>
+
                 <input
                   type="text"
                   value={customerName}
@@ -791,6 +839,7 @@ const addDonuts = () => {
                 <label className="field-label">
                   <Phone size={16} /> Phone number
                 </label>
+
                 <input
                   type="tel"
                   value={customerPhone}
@@ -802,6 +851,7 @@ const addDonuts = () => {
                 <label className="field-label">
                   <MapPin size={16} /> Select your region
                 </label>
+
                 <select
                   value={customerRegion}
                   onChange={(e) => {
@@ -811,8 +861,11 @@ const addDonuts = () => {
                   }}
                 >
                   <option value="">Choose your region</option>
+
                   {ghanaRegions.map((region) => (
-                    <option key={region} value={region}>{region}</option>
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
                   ))}
                 </select>
 
@@ -821,6 +874,7 @@ const addDonuts = () => {
                     <label className="field-label">
                       <MapPin size={16} /> Select your town
                     </label>
+
                     <select
                       value={customerTown}
                       onChange={(e) => {
@@ -829,17 +883,26 @@ const addDonuts = () => {
                       }}
                     >
                       <option value="">Choose your town</option>
+
                       {(ghanaTowns[customerRegion] || []).map((town) => (
-                        <option key={town} value={town}>{town}</option>
+                        <option key={town} value={town}>
+                          {town}
+                        </option>
                       ))}
-                      <option value="__other__">My town is not listed</option>
+
+                      <option value="__other__">
+                        My town is not listed
+                      </option>
                     </select>
                   </>
                 )}
 
                 {customerTown === "__other__" && (
                   <>
-                    <label className="field-label">Enter your town</label>
+                    <label className="field-label">
+                      Enter your town
+                    </label>
+
                     <input
                       type="text"
                       value={customTown}
@@ -852,6 +915,7 @@ const addDonuts = () => {
                 <label className="field-label">
                   <MapPin size={16} /> Detailed delivery location
                 </label>
+
                 <textarea
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
@@ -870,11 +934,30 @@ const addDonuts = () => {
                   </p>
                 )}
 
+                {whatsappLink && (
+                  <a
+                    className="primary-button checkout-button"
+                    href={whatsappLink}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open WhatsApp and send order
+                    <MessageCircle size={18} />
+                  </a>
+                )}
+
                 <button
                   className="primary-button checkout-button"
                   onClick={submitOrder}
+                  disabled={isSubmitting || orderSaved}
                 >
-                  Send order via WhatsApp <MessageCircle size={18} />
+                  {isSubmitting
+                    ? "Saving your order..."
+                    : orderSaved
+                    ? "Order saved successfully"
+                    : "Save order and continue to WhatsApp"}
+
+                  <MessageCircle size={18} />
                 </button>
               </div>
             </div>
@@ -900,13 +983,14 @@ const addDonuts = () => {
                     loading={index === 0 ? "eager" : "lazy"}
                   />
                 </div>
+
                 <span>0{index + 1} / MILKY BITES</span>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="about-section section-pad" id="about">
+        <section className="about-section section-pad">
           <div className="about-logo">
             <img src="/milky-bites-logo.png" alt="MILKY BITES logo" />
           </div>
@@ -914,15 +998,19 @@ const addDonuts = () => {
           <div className="about-copy">
             <span className="eyebrow">A LITTLE ABOUT US</span>
             <h2>Made for the love of <em>good treats.</em></h2>
+
             <p>
               At MILKY BITES, we believe the little things make life sweeter.
               Enjoy our kenkey milkshakes in plain kenkey, strawberry,
               vanilla, banana and chocolate flavours, plus our plain,
-              chocolate, strawberry and banana milky doughnuts.
+              strawberry and banana milky doughnuts.
             </p>
+
             <button
               className="primary-button"
-              onClick={() => window.open(`https://wa.me/${WHATSAPP_NUMBER}`, "_blank")}
+              onClick={() =>
+                window.open(`https://wa.me/${WHATSAPP_NUMBER}`, "_blank")
+              }
             >
               Chat with us <MessageCircle size={17} />
             </button>
@@ -934,6 +1022,7 @@ const addDonuts = () => {
             <span className="eyebrow">READY FOR A TREAT?</span>
             <h2>Your next favourite bite is one message away.</h2>
           </div>
+
           <a
             className="light-button"
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
@@ -947,7 +1036,9 @@ const addDonuts = () => {
 
       <footer className="site-footer">
         <Logo />
+
         <p>KENKEY MILKSHAKE &amp; MILKY DOUGHNUTS</p>
+
         <a
           href={`https://wa.me/${WHATSAPP_NUMBER}`}
           target="_blank"
@@ -957,11 +1048,16 @@ const addDonuts = () => {
         </a>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} MILKY BITES. All rights reserved.</span>
-          <button onClick={() => {
-            setPage("admin");
-            window.scrollTo(0, 0);
-          }}>
+          <span>
+            © {new Date().getFullYear()} MILKY BITES. All rights reserved.
+          </span>
+
+          <button
+            onClick={() => {
+              setPage("admin");
+              window.scrollTo(0, 0);
+            }}
+          >
             Admin dashboard
           </button>
         </div>
@@ -976,55 +1072,6 @@ const addDonuts = () => {
       >
         <MessageCircle size={24} />
       </a>
-    </div>
-  );
-}
-
-function OrdersTable({ orders, updateOrder }) {
-  if (!orders.length) {
-    return <p className="empty-state">There are no orders yet.</p>;
-  }
-
-  return (
-    <div className="table-wrap">
-      <table className="orders-table">
-        <thead>
-          <tr>
-            <th>Order</th>
-            <th>Customer</th>
-            <th>Phone</th>
-            <th>Location</th>
-            <th>Items</th>
-            <th>Total</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {orders.map((order) => (
-            <tr key={order.id}>
-              <td><strong>{order.id}</strong></td>
-              <td>{order.customer}</td>
-              <td>{order.phone}</td>
-              <td>{order.location}</td>
-              <td>{order.items}</td>
-              <td>{money(order.total)}</td>
-              <td>
-                <select
-                  className={`status-select ${order.status.toLowerCase()}`}
-                  value={order.status}
-                  onChange={(e) => updateOrder(order.id, e.target.value)}
-                >
-                  <option>Pending</option>
-                  <option>Preparing</option>
-                  <option>Completed</option>
-                  <option>Cancelled</option>
-                </select>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
