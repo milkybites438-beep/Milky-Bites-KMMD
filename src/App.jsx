@@ -990,7 +990,7 @@ function App() {
           </div>
         </section>
 
-        <section className="about-section section-pad">
+       <section className="about-section section-pad" id="about">
           <div className="about-logo">
             <img src="/milky-bites-logo.png" alt="MILKY BITES logo" />
           </div>
