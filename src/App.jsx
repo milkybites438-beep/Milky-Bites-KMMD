@@ -1,4 +1,5 @@
-
+import { supabase } from "./lib/supabase";
+import AdminDashboard from "./components/AdminDashboard";
 import React, { useMemo, useState } from "react";
 import {
   Menu, X, ShoppingBag, ShoppingCart, Play, Plus,
@@ -15,7 +16,9 @@ const milkshakeFlavours = [
 ];
 
 const donutFlavours = [
-  "Plain", "Chocolate", "Strawberry", "Banana"
+  "Plain",
+  "Strawberry",
+  "Banana"
 ];
 
 const donutPrices = {
@@ -94,11 +97,36 @@ function App() {
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
 
-  const [milkshakeFlavour, setMilkshakeFlavour] = useState("Plain Kenkey");
-  const [donutFlavour, setDonutFlavour] = useState("Plain");
-  const [donutQuantity, setDonutQuantity] = useState(1);
-  const [milkshakeExtraMilk, setMilkshakeExtraMilk] = useState(false);
-  const [donutExtraMilk, setDonutExtraMilk] = useState(false);
+  const [selectedMilkshakes, setSelectedMilkshakes] = useState([
+  "Plain Kenkey"
+]);
+
+const [milkshakeQuantities, setMilkshakeQuantities] = useState({
+  "Plain Kenkey": 1,
+  Strawberry: 1,
+  Vanilla: 1,
+  Banana: 1,
+  Chocolate: 1
+});
+
+const [selectedDonuts, setSelectedDonuts] = useState([
+  "Plain"
+]);
+
+const [donutPackageSizes, setDonutPackageSizes] = useState({
+  Plain: 1,
+  Strawberry: 1,
+  Banana: 1
+});
+
+const [donutPackageCounts, setDonutPackageCounts] = useState({
+  Plain: 1,
+  Strawberry: 1,
+  Banana: 1
+});
+
+const [milkshakeExtraMilk, setMilkshakeExtraMilk] = useState(false);
+const [donutExtraMilk, setDonutExtraMilk] = useState(false);
 
   const [cart, setCart] = useState([]);
   const [adminTab, setAdminTab] = useState("overview");
@@ -163,32 +191,53 @@ function App() {
     ]);
   };
 
-  const addMilkshake = () => {
-    const extra = milkshakeExtraMilk ? 5 : 0;
+  const addMilkshakes = () => {
+  if (selectedMilkshakes.length === 0) {
+    setCheckoutMessage("Please select at least one milkshake flavour.");
+    return;
+  }
+
+  selectedMilkshakes.forEach((flavour) => {
+    const quantity = Number(milkshakeQuantities[flavour] || 1);
+    const price = 15 + (milkshakeExtraMilk ? 5 : 0);
 
     addToCart({
-      name: `${milkshakeFlavour} Kenkey Milkshake${milkshakeExtraMilk ? " + Extra Milk" : ""}`,
-      price: 15 + extra,
-      quantity: 1,
+      name: `${flavour} Kenkey Milkshake${milkshakeExtraMilk ? " + Extra Milk" : ""}`,
+      flavour,
+      product: "Kenkey Milkshake",
+      price,
+      quantity,
       details: "Milkshake"
     });
+  });
 
-    setMilkshakeExtraMilk(false);
-  };
+  setMilkshakeExtraMilk(false);
+};
 
-  const addDonuts = () => {
-    const basePrice = donutPrices[donutQuantity];
-    const extra = donutExtraMilk ? 5 : 0;
+const addDonuts = () => {
+  if (selectedDonuts.length === 0) {
+    setCheckoutMessage("Please select at least one doughnut flavour.");
+    return;
+  }
+
+  selectedDonuts.forEach((flavour) => {
+    const packageSize = Number(donutPackageSizes[flavour] || 1);
+    const packageCount = Number(donutPackageCounts[flavour] || 1);
+    const price = donutPrices[packageSize] + (donutExtraMilk ? 5 : 0);
 
     addToCart({
-      name: `${donutQuantity} ${donutFlavour} Milky Doughnut${donutQuantity > 1 ? "s" : ""}${donutExtraMilk ? " + Extra Milk" : ""}`,
-      price: basePrice + extra,
-      quantity: 1,
+      name: `${flavour} Milky Doughnuts (${packageSize}-piece package)${donutExtraMilk ? " + Extra Milk" : ""}`,
+      flavour,
+      product: "Milky Doughnuts",
+      packageSize,
+      price,
+      quantity: packageCount,
       details: "Doughnuts"
     });
+  });
 
-    setDonutExtraMilk(false);
-  };
+  setDonutExtraMilk(false);
+};
 
   const removeFromCart = (id) => {
     setCart((current) => current.filter(
