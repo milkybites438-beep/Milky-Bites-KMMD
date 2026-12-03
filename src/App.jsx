@@ -32,7 +32,7 @@ const videos = [
   "https://player.cloudinary.com/embed/?cloud_name=ukwu1iso&public_id=20ad4ef6-e7ec-4b7f-a23a-39f0dd6bdc29"
 ];
 
-const money = (amount) => GH₵${Number(amount).toFixed(2)};
+const money = (amount) => `GH₵${Number(amount).toFixed(2)}`;
 
 function Logo() {
   return (
