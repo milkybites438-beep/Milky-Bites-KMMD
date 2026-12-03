@@ -235,3 +235,26 @@ a { color: inherit; text-decoration: none; }
   .stat-card > svg { width: 17px; right: 10px; top: 14px; }
   .admin-panel { padding: 16px 12px; }
 }
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.brand-logo img {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+}
+
+.brand-logo span {
+  font-family: 'Playfair Display', serif;
+  font-size: 23px;
+  font-weight: 800;
+  color: #6b351b;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
