@@ -34,22 +34,10 @@ const donutPrices = {
 };
 
 const ghanaRegions = [
-  "Ahafo",
-  "Ashanti",
-  "Bono",
-  "Bono East",
-  "Central",
-  "Eastern",
-  "Greater Accra",
-  "North East",
-  "Northern",
-  "Oti",
-  "Savannah",
-  "Upper East",
-  "Upper West",
-  "Volta",
-  "Western",
-  "Western North"
+  "Ahafo", "Ashanti", "Bono", "Bono East", "Central",
+  "Eastern", "Greater Accra", "North East", "Northern",
+  "Oti", "Savannah", "Upper East", "Upper West",
+  "Volta", "Western", "Western North"
 ];
 
 const ghanaTowns = {
@@ -99,7 +87,6 @@ function App() {
   const isAdminRoute =
     window.location.pathname.replace(/\/+$/, "") === "/admin";
 
-  // The admin URL is completely separate from the public homepage.
   if (isAdminRoute) {
     return <AdminDashboard />;
   }
@@ -184,15 +171,15 @@ function App() {
     return categoryMatch && searchMatch;
   }), [category, search]);
 
-  const addToCart = (item) => {
-    setCart((current) => [
-      ...current,
-      {
-        ...item,
-        id: `${Date.now()}-${Math.random()}`,
-        quantity: Number(item.quantity ?? 1)
-      }
-    ]);
+  // Add items to the basket without affecting existing basket items.
+  const addToCart = (items) => {
+    const newItems = items.map((item) => ({
+      ...item,
+      id: `${Date.now()}-${Math.random()}`,
+      quantity: Number(item.quantity ?? 1)
+    }));
+
+    setCart((current) => [...current, ...newItems]);
 
     setCheckoutMessage("");
     setWhatsappLink("");
@@ -215,41 +202,55 @@ function App() {
     );
   };
 
+  // MILKSHAKE: Add selected flavours, then reset the selection area.
   const addMilkshakes = () => {
     if (selectedMilkshakes.length === 0) {
       setCheckoutMessage("Please select at least one milkshake flavour.");
       return;
     }
 
-    selectedMilkshakes.forEach((flavour) => {
+    const itemsToAdd = selectedMilkshakes.map((flavour) => {
       const quantity = Number(milkshakeQuantities[flavour] || 1);
       const price = 15 + (milkshakeExtraMilk ? 5 : 0);
 
-      addToCart({
+      return {
         name: `${flavour} Kenkey Milkshake${milkshakeExtraMilk ? " + Extra Milk" : ""}`,
         product: "Kenkey Milkshake",
         flavour,
         price,
         quantity,
         extraMilk: milkshakeExtraMilk
-      });
+      };
     });
 
+    // Transfer all selected milkshakes to the basket.
+    addToCart(itemsToAdd);
+
+    // RESET THE MILKSHAKE ORDERING SECTION.
+    setSelectedMilkshakes([]);
+    setMilkshakeQuantities({
+      "Plain Kenkey": 1,
+      Strawberry: 1,
+      Vanilla: 1,
+      Banana: 1,
+      Chocolate: 1
+    });
     setMilkshakeExtraMilk(false);
   };
 
+  // DOUGHNUTS: Add selected packages, then reset the selection area.
   const addDonuts = () => {
     if (selectedDonuts.length === 0) {
       setCheckoutMessage("Please select at least one doughnut flavour.");
       return;
     }
 
-    selectedDonuts.forEach((flavour) => {
+    const itemsToAdd = selectedDonuts.map((flavour) => {
       const packageSize = Number(donutPackageSizes[flavour] || 1);
       const packageCount = Number(donutPackageCounts[flavour] || 1);
       const price = donutPrices[packageSize] + (donutExtraMilk ? 5 : 0);
 
-      addToCart({
+      return {
         name: `${flavour} Milky Doughnuts (${packageSize}-piece package)${donutExtraMilk ? " + Extra Milk" : ""}`,
         product: "Milky Doughnuts",
         flavour,
@@ -257,9 +258,24 @@ function App() {
         price,
         quantity: packageCount,
         extraMilk: donutExtraMilk
-      });
+      };
     });
 
+    // Transfer all selected doughnut packages to the basket.
+    addToCart(itemsToAdd);
+
+    // RESET THE DOUGHNUT ORDERING SECTION.
+    setSelectedDonuts([]);
+    setDonutPackageSizes({
+      Plain: 1,
+      Strawberry: 1,
+      Banana: 1
+    });
+    setDonutPackageCounts({
+      Plain: 1,
+      Strawberry: 1,
+      Banana: 1
+    });
     setDonutExtraMilk(false);
   };
 
@@ -343,7 +359,6 @@ function App() {
     const url =
       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
-    // Open the WhatsApp tab before the database request to reduce popup blocking.
     const whatsappWindow = window.open("about:blank", "_blank");
 
     setIsSubmitting(true);
