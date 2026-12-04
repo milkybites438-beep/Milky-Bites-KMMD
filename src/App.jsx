@@ -40,14 +40,15 @@ const ghanaRegions = [
   "Volta", "Western", "Western North"
 ];
 
-const ghanaTowns = {
+// Cities and major towns customers can select within each region.
+const ghanaCities = {
   "Ahafo": ["Goaso", "Bechem", "Kenyasi", "Duayaw Nkwanta", "Hwidiem", "Kukuom", "Mim"],
-  "Ashanti": ["Kumasi", "Obuasi", "Ejisu", "Mampong", "Konongo", "Bekwai", "Offinso", "Agogo", "Juaso", "Ejura", "Nkawie", "Tepa", "Fomena", "Asante Mampong"],
+  "Ashanti": ["Kumasi", "Obuasi", "Ejisu", "Mampong", "Konongo", "Bekwai", "Offinso", "Agogo", "Juaso", "Ejura", "Nkawie", "Tepa", "Fomena"],
   "Bono": ["Sunyani", "Berekum", "Dormaa Ahenkro", "Wenchi", "Sampa", "Drobo", "Jinijini"],
   "Bono East": ["Techiman", "Kintampo", "Atebubu", "Nkoranza", "Yeji", "Prang", "Tuobodom"],
   "Central": ["Cape Coast", "Kasoa", "Winneba", "Mankessim", "Swedru", "Saltpond", "Elmina", "Apam", "Dunkwa-on-Offin"],
   "Eastern": ["Koforidua", "Nkawkaw", "Nsawam", "Akosombo", "Somanya", "Akim Oda", "Aburi", "Suhum", "Mpraeso", "Donkorkrom"],
-  "Greater Accra": ["Accra", "Tema", "Madina", "Adenta", "Ashaiman", "Dodowa", "Amasaman", "Dome", "Teshie", "Nungua", "Weija", "Dansoman", "Kasoa"],
+  "Greater Accra": ["Accra", "Tema", "Madina", "Adenta", "Ashaiman", "Dodowa", "Amasaman", "Dome", "Teshie", "Nungua", "Weija", "Dansoman"],
   "North East": ["Nalerigu", "Walewale", "Gambaga", "Bunkpurugu", "Chereponi", "Yagaba", "Langbinsi"],
   "Northern": ["Tamale", "Yendi", "Savelugu", "Bimbilla", "Tolon", "Kumbungu", "Gushegu", "Karaga"],
   "Oti": ["Dambai", "Jasikan", "Nkwanta", "Kadjebi", "Kete Krachi", "Kpassa", "Chinderi"],
@@ -55,8 +56,158 @@ const ghanaTowns = {
   "Upper East": ["Bolgatanga", "Bawku", "Navrongo", "Paga", "Zebilla", "Sandema", "Bongo", "Zuarungu", "Garu"],
   "Upper West": ["Wa", "Tumu", "Lawra", "Jirapa", "Nandom", "Gwollu", "Funsi"],
   "Volta": ["Ho", "Hohoe", "Keta", "Aflao", "Kpando", "Anloga", "Denu", "Sogakope", "Akatsi", "Dzodze"],
-  "Western": ["Sekondi", "Takoradi", "Tarkwa", "Axim", "Shama", "Bogoso", "Prestea", "Agona Nkwanta", "Elubo"],
+  "Western": ["Sekondi-Takoradi", "Tarkwa", "Axim", "Shama", "Bogoso", "Prestea", "Agona Nkwanta", "Elubo"],
   "Western North": ["Sefwi Wiawso", "Bibiani", "Enchi", "Juaboso", "Dadieso", "Bodi", "Akontombra"]
+};
+
+// Kumasi towns, neighbourhoods and communities.
+const cityTowns = {
+  "Kumasi": [
+    "Abrepo",
+    "Abrepo Junction",
+    "Abuakwa",
+    "Abuakwa Manhyia",
+    "Aburaso",
+    "Abuontem",
+    "Adiebeba",
+    "Adoato",
+    "Adum",
+    "Adukrom",
+    "Adumanu",
+    "Ahensua Kokoben",
+    "Ahinsan Estate",
+    "Ahodwo",
+    "Ahwiaa",
+    "Amanfrom",
+    "Amakom",
+    "Ampeyoo",
+    "Anloga Junction",
+    "Anomangye",
+    "Anwomaso",
+    "Apatrapa",
+    "Asabi",
+    "Asafo",
+    "Asawase",
+    "Asenemaso",
+    "Ashanti New Town (AshTown)",
+    "Asokore Mampong",
+    "Asokwa",
+    "Asuogya",
+    "Asuoyeboa",
+    "Atafoa",
+    "Atasemanso",
+    "Atimatim",
+    "Atonsu",
+    "Atonsu Agogo",
+    "Atonsu S-Line",
+    "Atasomanso",
+    "Ayeduase",
+    "Ayigya",
+    "Bamso",
+    "Bantama",
+    "Bebu",
+    "Boadi",
+    "Bokankye",
+    "Bohyen",
+    "Bomso",
+    "Breman",
+    "Bremang",
+    "Brofoyedru",
+    "Buokrom",
+    "Buokrom Estate",
+    "Daban",
+    "Dakodwom",
+    "Danyame",
+    "Deduako",
+    "Denkyemuoso",
+    "Denyame",
+    "Dichemso",
+    "Domeabra",
+    "Duase",
+    "Ebuom",
+    "Edwenase",
+    "Esereso",
+    "Esreso",
+    "Fankyenebra",
+    "Fante New Town",
+    "Feyiase",
+    "Foase",
+    "Fumesua",
+    "Gyeduase",
+    "Gyaakye",
+    "Gyinyase",
+    "Heman",
+    "Kaase",
+    "Kaase Estate",
+    "Kaase Industrial Area",
+    "Kenyase",
+    "Kentinkrono",
+    "Kodie",
+    "Kotei",
+    "Kotei-Deduako",
+    "Konkromase",
+    "Krofrom",
+    "Kromoase",
+    "Kropo",
+    "Kwadaso",
+    "Kwadaso Estate",
+    "Kwamo",
+    "Maakro",
+    "Manhyia",
+    "Manhyia Palace Area",
+    "Mampongten",
+    "Maxima",
+    "Mbrom",
+    "Medoma",
+    "Mile 9",
+    "Moshie Zongo",
+    "Mpatasie",
+    "New Suame",
+    "New Tafo",
+    "Nhyiaeso",
+    "North Suntreso",
+    "Nkontomire",
+    "Ntonso",
+    "Nyankyerenease",
+    "Nyameso",
+    "Oduom",
+    "Oforikrom",
+    "Oforikrom Estates",
+    "Ohwim",
+    "Ohwimase",
+    "Ohwinase",
+    "Old Suame",
+    "Old Tafo",
+    "Paraku",
+    "Pankrono",
+    "Pankrono Estate",
+    "Patase",
+    "Patase Estate",
+    "Pataase Estates",
+    "Piase",
+    "Santasi",
+    "Santasi Anyinam",
+    "Sawaba",
+    "Sepe-Buokrom",
+    "Sepaase",
+    "Sofoline",
+    "South Suntreso",
+    "Sokoban",
+    "Sokoban Wood Village",
+    "Subin",
+    "Suame",
+    "Tanoso",
+    "Tanodumase",
+    "Tapass",
+    "Tafo Zongo",
+    "Tech Estates",
+    "Tech Junction",
+    "Tikrom",
+    "Tikrom Junction",
+    "Trabuom",
+    "TUC",
+    "Zongo Junction"
+  ]
 };
 
 const videos = [
@@ -129,6 +280,7 @@ function App() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerRegion, setCustomerRegion] = useState("");
+  const [customerCity, setCustomerCity] = useState("");
   const [customerTown, setCustomerTown] = useState("");
   const [customTown, setCustomTown] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -171,7 +323,6 @@ function App() {
     return categoryMatch && searchMatch;
   }), [category, search]);
 
-  // Add items to the basket without affecting existing basket items.
   const addToCart = (items) => {
     const newItems = items.map((item) => ({
       ...item,
@@ -202,7 +353,6 @@ function App() {
     );
   };
 
-  // MILKSHAKE: Add selected flavours, then reset the selection area.
   const addMilkshakes = () => {
     if (selectedMilkshakes.length === 0) {
       setCheckoutMessage("Please select at least one milkshake flavour.");
@@ -223,10 +373,8 @@ function App() {
       };
     });
 
-    // Transfer all selected milkshakes to the basket.
     addToCart(itemsToAdd);
 
-    // RESET THE MILKSHAKE ORDERING SECTION.
     setSelectedMilkshakes([]);
     setMilkshakeQuantities({
       "Plain Kenkey": 1,
@@ -238,7 +386,6 @@ function App() {
     setMilkshakeExtraMilk(false);
   };
 
-  // DOUGHNUTS: Add selected packages, then reset the selection area.
   const addDonuts = () => {
     if (selectedDonuts.length === 0) {
       setCheckoutMessage("Please select at least one doughnut flavour.");
@@ -261,10 +408,8 @@ function App() {
       };
     });
 
-    // Transfer all selected doughnut packages to the basket.
     addToCart(itemsToAdd);
 
-    // RESET THE DOUGHNUT ORDERING SECTION.
     setSelectedDonuts([]);
     setDonutPackageSizes({
       Plain: 1,
@@ -302,11 +447,12 @@ function App() {
       !customerName.trim() ||
       !customerPhone.trim() ||
       !customerRegion ||
+      !customerCity ||
       !town ||
       !deliveryAddress.trim()
     ) {
       setCheckoutMessage(
-        "Please complete your name, phone number, region, town and delivery address."
+        "Please complete your name, phone number, region, city, town and delivery address."
       );
       return;
     }
@@ -350,7 +496,8 @@ function App() {
       `Name: ${customerName.trim()}\n` +
       `Phone: ${customerPhone.trim()}\n` +
       `Region: ${customerRegion}\n` +
-      `Town: ${town}\n` +
+      `City: ${customerCity}\n` +
+      `Town/Community: ${town}\n` +
       `Delivery address: ${deliveryAddress.trim()}\n\n` +
       `ORDER DETAILS\n${whatsappItems}\n\n` +
       `TOTAL: ${money(total)}\n\n` +
@@ -369,7 +516,10 @@ function App() {
         customer_name: customerName.trim(),
         customer_phone: customerPhone.trim(),
         region: customerRegion,
-        town,
+
+        // Keep the existing database column and include the city.
+        town: `${customerCity} - ${town}`,
+
         delivery_address: deliveryAddress.trim(),
         items: orderItems,
         total,
@@ -832,8 +982,8 @@ function App() {
                   <span className="eyebrow">DELIVERY INFORMATION</span>
                   <h2>Your <em>location.</em></h2>
                   <p>
-                    Enter your contact details and delivery location
-                    so we can process your order.
+                    Select your region, city and town or community,
+                    then enter your detailed delivery address.
                   </p>
                 </div>
 
@@ -861,14 +1011,16 @@ function App() {
                   autoComplete="tel"
                 />
 
+                {/* STEP 1: REGION */}
                 <label className="field-label">
-                  <MapPin size={16} /> Select your region
+                  <MapPin size={16} /> Step 1 — Select your region
                 </label>
 
                 <select
                   value={customerRegion}
                   onChange={(e) => {
                     setCustomerRegion(e.target.value);
+                    setCustomerCity("");
                     setCustomerTown("");
                     setCustomTown("");
                   }}
@@ -882,10 +1034,37 @@ function App() {
                   ))}
                 </select>
 
+                {/* STEP 2: CITY */}
                 {customerRegion && (
                   <>
                     <label className="field-label">
-                      <MapPin size={16} /> Select your town
+                      <MapPin size={16} /> Step 2 — Select your city or major town
+                    </label>
+
+                    <select
+                      value={customerCity}
+                      onChange={(e) => {
+                        setCustomerCity(e.target.value);
+                        setCustomerTown("");
+                        setCustomTown("");
+                      }}
+                    >
+                      <option value="">Choose your city</option>
+
+                      {(ghanaCities[customerRegion] || []).map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+
+                {/* STEP 3: TOWN / COMMUNITY */}
+                {customerCity && (
+                  <>
+                    <label className="field-label">
+                      <MapPin size={16} /> Step 3 — Select your town or community
                     </label>
 
                     <select
@@ -895,16 +1074,16 @@ function App() {
                         setCustomTown("");
                       }}
                     >
-                      <option value="">Choose your town</option>
+                      <option value="">Choose your town or community</option>
 
-                      {(ghanaTowns[customerRegion] || []).map((town) => (
+                      {(cityTowns[customerCity] || []).map((town) => (
                         <option key={town} value={town}>
                           {town}
                         </option>
                       ))}
 
                       <option value="__other__">
-                        My town is not listed
+                        My town/community is not listed
                       </option>
                     </select>
                   </>
@@ -913,7 +1092,7 @@ function App() {
                 {customerTown === "__other__" && (
                   <>
                     <label className="field-label">
-                      Enter your town
+                      Enter your town or community
                     </label>
 
                     <input
